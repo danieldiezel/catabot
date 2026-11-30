@@ -43,8 +43,16 @@ def _bewerte_und_antworte(db, los, chat, msg_id):
     db.meta_setzen("letztes", json.dumps(los))
     if ergebnis is None:
         if kat == "memo":
-            telegram.sende("Kein Edelmetall erkannt. Für Sammlerstücke brauche ich die "
-                           "Catawiki-Schätzung, z. B. <i>Schätzung 400-600</i>.",
+            t = (los.get("titel") or "").lower()
+            if any(w in t for w in ("diamant", "diamond", "brillant", "saphir", "rubin",
+                                    "smaragd", "edelstein", "gemstone", "ct ")):
+                art = ("Edelsteine haben keinen Tagespreis wie Gold, ihr Wert hängt von "
+                       "Farbe, Reinheit, Schliff und Labor ab.")
+            else:
+                art = "Das ist kein Gold, Silber oder Platin, also gibt es keinen Materialwert."
+            telegram.sende(f"{art} Ich vergleiche deshalb mit der Catawiki-Schätzung (steht "
+                           "auf der Losseite). Schick sie mir, z. B. "
+                           "<i>Schätzung 400-600 Gebot 150</i>.",
                            chat_id=chat, antwort_auf=msg_id)
         else:
             telegram.sende("Konnte das nicht bewerten.", chat_id=chat, antwort_auf=msg_id)

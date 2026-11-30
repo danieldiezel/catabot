@@ -131,6 +131,7 @@ with tempfile.TemporaryDirectory() as tmp:
     pruefe("Bot: neues Gebot -> Schnäppchen", "✅" in gesendet[1], True)
     schreibe("Müller Trikot signiert Gebot 50")
     pruefe("Bot: fragt nach Schätzung", "Schätzung" in gesendet[2], True)
+    pruefe("Bot: erklärt fehlenden Materialwert", "kein Gold" in gesendet[2], True)
     schreibe("Schätzung 300-500")
     pruefe("Bot: Schätzung nachgeliefert", "Max-Gebot" in gesendet[3], True)
     bot.nachricht(db, {"chat": {"id": 99}, "message_id": 1, "text": "1 oz Krugerrand"})
