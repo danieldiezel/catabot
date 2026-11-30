@@ -26,6 +26,9 @@ def schwelle(ergebnis):
 
 
 def mail_auswerten(db):
+    if not config.IMAP_HOST:
+        print("IMAP_HOST nicht gesetzt, Mail-Auswertung pausiert.")
+        return
     mails = gefunden = gemeldet = 0
     for mid, betreff, html in mail.neue_mails(db):
         mails += 1
