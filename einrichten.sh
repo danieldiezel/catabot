@@ -13,28 +13,36 @@ venv/bin/pip install -q -r requirements.txt
 echo "== .env"
 if [ ! -f .env ]; then
   cp .env.example .env
-  echo "   .env angelegt. Bitte TELEGRAM_TOKEN und TELEGRAM_CHAT_ID eintragen (eigener Bot über @BotFather)."
+  echo "   .env angelegt. Bitte TELEGRAM_TOKEN, TELEGRAM_CHAT_ID und IMAP_* eintragen."
 fi
+
+echo "== alte Website-Abruf-Timer entfernen (Catawiki blockt automatische Abrufe)"
+for alt in catawiki-suche catawiki-pruefen; do
+  sudo systemctl disable --now "$alt.timer" 2>/dev/null || true
+  sudo rm -f "/etc/systemd/system/$alt.timer" "/etc/systemd/system/$alt.service"
+  sudo rm -rf "/etc/systemd/system/$alt.service.d"
+done
 
 echo "== systemd"
 for f in systemd/*.service systemd/*.timer; do
   ziel="/etc/systemd/system/$(basename "$f")"
   sed -e "s#__APP__#$APP#g" -e "s#__USER__#$NUTZER#g" "$f" | sudo tee "$ziel" >/dev/null
 done
-sudo sed -i '/^OnFailure=/d' /etc/systemd/system/catawiki-*.service
 sudo systemctl daemon-reload
+sudo systemctl enable --now catabot-mail.timer
+sudo systemctl enable catabot-telegram.service
+sudo systemctl restart catabot-telegram.service
+
 if [ -x "$HOME/telegram-alarm/einrichten.sh" ]; then
   echo "   telegram-alarm anbinden"
-  sudo "$HOME/telegram-alarm/einrichten.sh" catawiki-suche catawiki-pruefen || echo "   telegram-alarm: bitte von Hand pruefen"
-else
-  echo "   ~/telegram-alarm nicht gefunden, kein Fehleralarm"
+  sudo "$HOME/telegram-alarm/einrichten.sh" catabot-mail catabot-telegram \
+    || echo "   telegram-alarm: bitte von Hand prüfen"
 fi
-sudo systemctl enable --now catawiki-suche.timer catawiki-pruefen.timer
 
 echo "== Test"
 venv/bin/python main.py spot || echo "   Spotpreis-Abruf fehlgeschlagen (Internet?)"
 echo
 echo "Fertig. Als Nächstes:"
-echo "  venv/bin/python main.py diagnose krugerrand   # liest der Bot Catawiki richtig?"
-echo "  venv/bin/python main.py suche                 # erste Suche von Hand"
-echo "  venv/bin/python main.py liste                 # was endet in den nächsten 24 h"
+echo "  nano .env && sudo systemctl restart catabot-telegram   # Token, Chat-ID, IMAP"
+echo "  venv/bin/python main.py mail-diagnose 7                # erkennt er die Catawiki-Mails?"
+echo "  Dem Bot in Telegram /hilfe schicken"

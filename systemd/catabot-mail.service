@@ -1,5 +1,5 @@
 [Unit]
-Description=Catawiki-Bot: neue Lose suchen
+Description=Catabot: Catawiki-Mails auswerten
 After=network-online.target
 Wants=network-online.target
 
@@ -7,5 +7,5 @@ Wants=network-online.target
 Type=exec
 User=__USER__
 WorkingDirectory=__APP__
-ExecStart=__APP__/venv/bin/python main.py suche
-TimeoutStartSec=30min
+ExecStart=__APP__/venv/bin/python main.py mail
+TimeoutStartSec=10min

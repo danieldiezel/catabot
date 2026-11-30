@@ -29,6 +29,7 @@ CREATE TABLE IF NOT EXISTS lose (
 );
 CREATE TABLE IF NOT EXISTS spot (metall TEXT PRIMARY KEY, eur_g REAL, zeit REAL);
 CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT);
+CREATE TABLE IF NOT EXISTS mails (mid TEXT PRIMARY KEY, betreff TEXT, lose INTEGER, zeit TEXT);
 """
 
 FELDER = ("titel", "beschreibung", "url", "gebot", "schaetzung_tief", "schaetzung_hoch",
@@ -88,6 +89,14 @@ class DB:
         self.con.execute(
             "DELETE FROM lose WHERE ende IS NOT NULL AND ende < datetime('now', ?)",
             (f"-{tage} days",))
+        self.con.commit()
+
+    def mail_bekannt(self, mid):
+        return self.con.execute("SELECT 1 FROM mails WHERE mid=?", (mid,)).fetchone() is not None
+
+    def mail_merken(self, mid, betreff, anzahl):
+        self.con.execute("INSERT OR REPLACE INTO mails VALUES (?,?,?,?)",
+                         (mid, betreff, anzahl, _jetzt()))
         self.con.commit()
 
     def spot_lesen(self, metall):

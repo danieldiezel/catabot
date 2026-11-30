@@ -1,6 +1,7 @@
 """Entscheidet, ob ein Los ein Schnäppchen ist."""
 import config
 import metalle
+from catawiki import eur
 
 EU = {"AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU", "IE",
       "IT", "LV", "LT", "LU", "MT", "NL", "PL", "PT", "RO", "SK", "SI", "ES", "SE"}
@@ -33,6 +34,18 @@ def gesamtpreis(gebot: float, versand, land=None, anlagegold=False) -> float:
     return round(summe, 2)
 
 
+def max_gebot(grenze: float, versand, land=None, anlagegold=False) -> float:
+    """Höchstes Gebot, bei dem der Gesamtpreis noch <= grenze bleibt."""
+    v = versand if versand is not None else config.VERSAND_STANDARD
+    if ausserhalb_eu(land) and not anlagegold:
+        grenze /= 1 + config.EINFUHR_PROZENT / 100
+    return max(0.0, round((grenze - config.GEBUEHR_FIX - v) / (1 + config.GEBUEHR_PROZENT / 100), 0))
+
+
+def kategorie_fuer(titel: str, text: str = "") -> str:
+    return "metall" if (metalle.feingewicht(titel) or metalle.feingewicht(text)) else "memo"
+
+
 def bewerte(los, kategorie: str, db=None, spot=None):
     """Gibt dict mit 'schnaeppchen' (bool) und Kennzahlen zurück, oder None."""
     los = dict(los)
@@ -51,10 +64,11 @@ def bewerte(los, kategorie: str, db=None, spot=None):
         faktor = {"gold": config.SCHWELLE_GOLD, "silber": config.SCHWELLE_SILBER,
                   "platin": config.SCHWELLE_PLATIN}[metall]
         return {
+            "max_gebot": max_gebot(wert * faktor, los.get("versand"), los.get("land"), anlagegold),
             "schnaeppchen": gebot > 0 and gesamt <= wert * faktor,
             "gesamt": gesamt, "vergleich": wert,
             "ersparnis_prozent": round((1 - gesamt / wert) * 100, 1) if wert else 0,
-            "zeile": f"Schmelzwert {wert:,.0f} € ({metall}, {gramm:.2f} g fein: {erkl})",
+            "zeile": f"Schmelzwert {eur(wert)} ({metall}, {gramm:.2f} g fein: {erkl})",
             "metall": metall,
         }
 
@@ -71,10 +85,11 @@ def bewerte(los, kategorie: str, db=None, spot=None):
             return None
         gesamt = gesamtpreis(gebot, los.get("versand"), los.get("land"))
         return {
-            "schnaeppchen": gesamt <= tief * config.SCHWELLE_MEMO,
+            "max_gebot": max_gebot(tief * config.SCHWELLE_MEMO, los.get("versand"), los.get("land")),
+            "schnaeppchen": gebot > 0 and gesamt <= tief * config.SCHWELLE_MEMO,
             "gesamt": gesamt, "vergleich": tief,
             "ersparnis_prozent": round((1 - gesamt / tief) * 100, 1),
-            "zeile": (f"Schätzung {tief:,.0f}–{(los.get('schaetzung_hoch') or tief):,.0f} €"
+            "zeile": (f"Schätzung {eur(tief)} bis {eur(los.get('schaetzung_hoch') or tief)}"
                       + (" · Zertifikat/Nachweis erwähnt ✅" if zert else " · kein Nachweis erwähnt")),
             "zertifikat": zert,
         }

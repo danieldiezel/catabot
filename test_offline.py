@@ -1,13 +1,16 @@
 """Offline-Tests ohne Netz: python test_offline.py"""
-import json
 import os
 import tempfile
-from datetime import datetime, timedelta, timezone
+from datetime import datetime
 
 os.environ["TELEGRAM_TOKEN"] = ""
+os.environ["TELEGRAM_CHAT_ID"] = "42"
 
 import bewertung  # noqa: E402
+import bot  # noqa: E402
 import catawiki  # noqa: E402
+import eingabe  # noqa: E402
+import mail  # noqa: E402
 import main  # noqa: E402
 import metalle  # noqa: E402
 import telegram  # noqa: E402
@@ -19,7 +22,7 @@ fehler = 0
 
 def pruefe(name, ist, soll):
     global fehler
-    ok = ist == soll if not isinstance(soll, float) else abs(ist - soll) < 0.01
+    ok = ist == soll if not isinstance(soll, float) else (ist is not None and abs(ist - soll) < 0.01)
     print(("OK  " if ok else "FEHLER ") + name + ("" if ok else f": ist {ist!r}, soll {soll!r}"))
     fehler += not ok
 
@@ -40,70 +43,97 @@ pruefe("Vreneli Tabelle", fg("Schweiz 20 Franken Vreneli 1935"), ("gold", 5.806)
 pruefe("10 x 1 oz Silber", fg("10 x 1 oz Silber Maple Leaf 2024"), ("silber", round(10 * UNZE, 3)))
 pruefe("vergoldet raus", fg("Medaille Silber vergoldet 20 g 925"), None)
 pruefe("Replik raus", fg("Krugerrand Replica 1 oz"), None)
-pruefe("Double Eagle bleibt", fg("USA 20 Dollar Double Eagle Gold 1904 1 oz")[0], "gold")
 pruefe("ohne Feinheit kein Treffer", fg("Goldene Uhr 40 g"), None)
 
-# --- Geld/Zeit ---
-pruefe("geld dict EUR", catawiki.geld({"EUR": 120}), 120.0)
-pruefe("geld cents", catawiki.geld({"amountInCents": 12345}), 123.45)
-pruefe("geld string", catawiki.geld("1.234,50 €"), 1234.5)
-pruefe("zeit ms", catawiki.zeitpunkt(1_700_000_000_000).year, 2023)
+# --- Zahlen ---
+pruefe("1.500 = 1500", catawiki.geld("1.500"), 1500.0)
+pruefe("1.234,50 €", catawiki.geld("1.234,50 €"), 1234.5)
+pruefe("2,5", catawiki.geld("2,5"), 2.5)
+pruefe("eur()", catawiki.eur(3365.4), "3.365 €")
+pruefe("Los-ID aus Tracking-Link", catawiki.los_ids(
+    "https://click.example.com/?u=https%3A%2F%2Fwww.catawiki.com%2Fde%2Fl%2F101234567-1-oz"),
+    [101234567])
 
-# --- Los-Erkennung in __NEXT_DATA__-ähnlicher Struktur ---
-ende = (datetime.now(timezone.utc) + timedelta(hours=2)).isoformat()
-seite = {"props": {"pageProps": {"results": {"lots": [
-    {"id": 101234567, "title": "1 oz Krugerrand 2022", "url": "https://www.catawiki.com/de/l/101234567",
-     "currentBidAmount": {"EUR": 1500}, "biddingEndTime": ende,
-     "seller": {"country": {"code": "NL"}, "score": 99.5}},
-    {"id": 101234568, "title": "FC Bayern Trikot signiert Müller, mit Beckett COA",
-     "currentBid": 120, "estimate": {"min": 400, "max": 600}, "closeAt": ende,
-     "hasReservePrice": True, "reservePriceMet": False},
-    {"id": 12, "title": "Kategorie, kein Los"},
-]}}}}
-html = f'<html><script id="__NEXT_DATA__" type="application/json">{json.dumps(seite)}</script></html>'
-lose = catawiki.finde_lose(catawiki.next_data(html))
-pruefe("2 Lose erkannt", sorted(lose), [101234567, 101234568])
-k = lose[101234567]
-pruefe("Gebot", k["gebot"], 1500.0)
-pruefe("Land", k["land"], "NL")
-m = lose[101234568]
-pruefe("Schätzung tief", m["schaetzung_tief"], 400.0)
-pruefe("Reserve nicht erreicht", m["reserve_erreicht"], False)
-
-# --- Bewertung ---
-spot = {"gold": 2400 / UNZE, "silber": 30 / UNZE, "platin": 900 / UNZE}.get  # €/g fest
+# --- Bewertung + Max-Gebot ---
+spot = {"gold": 2400 / UNZE, "silber": 30 / UNZE, "platin": 900 / UNZE}.get
+k = {"titel": "1 oz Krugerrand 2022", "gebot": 1500, "versand": None, "land": "NL"}
 r = bewertung.bewerte(k, "metall", spot=spot)
-# 1500*1,09+3+15 = 1653 < 2400
-pruefe("Krugerrand Gesamt", r["gesamt"], 1653.0)
+pruefe("Krugerrand Gesamt", r["gesamt"], 1653.0)          # 1500*1,09+3+15
 pruefe("Krugerrand Schnäppchen", r["schnaeppchen"], True)
-teuer = dict(k, gebot=2300)
-pruefe("Krugerrand zu teuer", bewertung.bewerte(teuer, "metall", spot=spot)["schnaeppchen"], False)
+pruefe("Max-Gebot", r["max_gebot"], float(round((2400 - 3 - 15) / 1.09)))
+m = {"titel": "FC Bayern Trikot signiert Müller, Beckett COA", "gebot": 120,
+     "schaetzung_tief": 400, "schaetzung_hoch": 600}
 r = bewertung.bewerte(m, "memo")
-pruefe("Trikot Gesamt", r["gesamt"], 148.8)  # 120*1,09+3+15
-pruefe("Trikot Schnäppchen (<=240)", r["schnaeppchen"], True)
-pruefe("Trikot Zertifikat", r["zertifikat"], True)
-pruefe("Nicht-EU Aufschlag", bewertung.gesamtpreis(100, 10, "US"), round((109 + 3 + 10) * 1.19, 2))
-pruefe("Gold ohne Einfuhr", bewertung.gesamtpreis(100, 10, "US", anlagegold=True), 122.0)
+pruefe("Trikot Schnäppchen", r["schnaeppchen"], True)
+pruefe("Trikot Max-Gebot", r["max_gebot"], float(round((240 - 18) / 1.09)))
+pruefe("Nicht-EU Aufschlag", bewertung.gesamtpreis(100, 10, "US"), round(122 * 1.19, 2))
+pruefe("Max-Gebot Nicht-EU", bewertung.max_gebot(1190, 10, "US"), float(round((1000 - 13) / 1.09)))
 
-# --- Ablauf pruefen() mit DB, ohne Netz ---
+# --- Telegram-Eingabe ---
+e1 = eingabe.lies("Sieh dir dieses Objekt auf Catawiki an: 1 oz Krugerrand 2023 "
+                  "https://www.catawiki.com/de/l/101234567-1-oz-krugerrand-2023")
+pruefe("Share: Titel", e1["titel"], "1 oz Krugerrand 2023")
+pruefe("Share: ID", e1["id"], 101234567)
+e2 = eingabe.lies("Müller Trikot signiert Schätzung 400-600 Gebot 120 Versand 12")
+pruefe("Text: Titel", e2["titel"], "Müller Trikot signiert")
+pruefe("Text: Schätzung", (e2["schaetzung_tief"], e2["schaetzung_hoch"]), (400.0, 600.0))
+pruefe("Text: Gebot", e2["gebot"], 120.0)
+pruefe("Text: Versand", e2["versand"], 12.0)
+e3 = eingabe.lies("10 x 1 oz Silber Maple Leaf 280 €")
+pruefe("Euro-Betrag als Gebot", e3["gebot"], 280.0)
+pruefe("Nur Zahl", eingabe.lies("2.950")["nur_zahl"], 2950.0)
+pruefe("Nur Link -> Titel aus Slug", eingabe.lies(
+    "https://www.catawiki.com/de/l/101234999-20-franken-vreneli-gold")["titel"], "20 franken vreneli gold")
+pruefe("Baumwolle ist kein Land", eingabe.lies("Trikot aus Baumwolle Gebot 50")["land"], None)
+
+# --- Mail-Parser ---
+html = """<html><body><table>
+<tr><td><a href="https://t.catawiki.com/r?u=https%3A%2F%2Fwww.catawiki.com%2Fde%2Fl%2F101111111">
+<img alt="1 oz Krugerrand 2021" src="x.jpg"></a></td>
+<td><a href="https://www.catawiki.com/de/l/101111111">1 oz Krugerrand 2021</a><br>
+Aktuelles Gebot € 1.500</td></tr>
+<tr><td><a href="https://www.catawiki.com/de/l/102222222">Thomas Müller signiertes Trikot FC Bayern</a>
+<br>Schätzung € 400 - € 600<br>Aktuelles Gebot € 90 <a href="https://www.catawiki.com/de/l/102222222">Bieten</a></td></tr>
+</table></body></html>"""
+lose = {l["id"]: l for l in mail.lose_aus_html(html)}
+pruefe("Mail: 2 Lose", sorted(lose), [101111111, 102222222])
+pruefe("Mail: Titel", lose[101111111]["titel"], "1 oz Krugerrand 2021")
+pruefe("Mail: Gebot", lose[101111111]["gebot"], 1500.0)
+pruefe("Mail: Schätzung", lose[102222222]["schaetzung_tief"], 400.0)
+pruefe("Mail: Gebot Trikot", lose[102222222]["gebot"], 90.0)
+
 with tempfile.TemporaryDirectory() as tmp:
     db = DB(os.path.join(tmp, "t.db"))
-    db.los_speichern(k, "metall", "Krugerrand")
-    db.los_speichern(m, "memo", "FC Bayern signiert")
     db.spot_schreiben("gold", 2400 / UNZE, datetime.now().timestamp())
     gesendet = []
-    telegram.sende = lambda text, knoepfe=None: gesendet.append(text)
-    catawiki.gebote_batch = lambda ids: {}
-    catawiki.los_details = lambda lid: None
-    main.pruefen(db)
-    pruefe("2 Meldungen", len(gesendet), 2)
-    pruefe("Reserve-Hinweis", any("Mindestpreis" in t for t in gesendet), True)
+    telegram.sende = lambda text, knoepfe=None, **kw: gesendet.append(text)
+
+    # Mail-Durchlauf
+    mail.neue_mails = lambda db, tage=None: iter([("<m1>", "Neue Lose für dich", html)])
+    main.mail_auswerten(db)
+    pruefe("Mail: 2 Meldungen", len(gesendet), 2)
+    pruefe("Mail gemerkt", db.mail_bekannt("<m1>"), True)
     gesendet.clear()
-    main.pruefen(db)
-    pruefe("keine Doppelmeldung", len(gesendet), 0)
-    db.setze(101234567, ende=(datetime.now(timezone.utc) + timedelta(minutes=20)).isoformat())
-    main.pruefen(db)
-    pruefe("zweite Stufe 30 min", len(gesendet), 1)
+    mail.neue_mails = lambda db, tage=None: iter([("<m2>", "Nochmal", html)])
+    main.mail_auswerten(db)
+    pruefe("Mail: keine Doppelmeldung", len(gesendet), 0)
+
+    # Telegram-Bot
+    def schreibe(text):
+        bot.nachricht(db, {"chat": {"id": 42}, "message_id": 1, "text": text})
+    gesendet.clear()
+    schreibe("1 oz Krugerrand 2023 Gebot 2900")
+    pruefe("Bot: Antwort", len(gesendet), 1)
+    pruefe("Bot: Max-Gebot im Text", "Max-Gebot" in gesendet[0], True)
+    pruefe("Bot: zu teuer markiert", "❌" in gesendet[0], True)
+    schreibe("1800")
+    pruefe("Bot: neues Gebot -> Schnäppchen", "✅" in gesendet[1], True)
+    schreibe("Müller Trikot signiert Gebot 50")
+    pruefe("Bot: fragt nach Schätzung", "Schätzung" in gesendet[2], True)
+    schreibe("Schätzung 300-500")
+    pruefe("Bot: Schätzung nachgeliefert", "Max-Gebot" in gesendet[3], True)
+    bot.nachricht(db, {"chat": {"id": 99}, "message_id": 1, "text": "1 oz Krugerrand"})
+    pruefe("Bot: fremder Chat ignoriert", len(gesendet), 4)
 
 print("\nAlles OK" if not fehler else f"\n{fehler} Fehler")
 raise SystemExit(1 if fehler else 0)

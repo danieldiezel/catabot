@@ -1,41 +1,42 @@
-# Catawiki-Schnäppchen-Bot
+# Catabot: Catawiki-Schnäppchen-Rechner
 
-Sucht auf Catawiki nach Edelmetallen und Sport-Memorabilia und meldet per Telegram,
-wenn ein Los kurz vor Ende voraussichtlich günstig zu haben ist.
+Bewertet Catawiki-Lose (Edelmetalle und Sport-Memorabilia) und meldet per Telegram,
+ob sich ein Gebot lohnt, inklusive **Max-Gebot**.
 
-## Wie er entscheidet
-- **Edelmetalle:** Feingewicht aus dem Titel (oz, g, kg, 999/925/585, 18 kt, bekannte Münzen
-  wie Krugerrand, Vreneli, 20 Mark) × Spotpreis (gold-api.com, in € umgerechnet).
-  Meldung, wenn Gesamtpreis ≤ Schmelzwert × SCHWELLE_GOLD/SILBER.
+Catawiki blockt automatische Abrufe der Website. Der Bot ruft Catawiki deshalb **nicht** selbst ab,
+sondern nutzt nur, was ohnehin bei dir ankommt:
+
+1. **Telegram-Bot** (`bot.py`, Dienst `catabot-telegram`): Link aus der Catawiki-App teilen oder
+   Titel schicken, z. B. `1 oz Krugerrand 2023 Gebot 2900`. Antwort mit Schmelzwert bzw.
+   Schätzung, Gesamtpreis und Max-Gebot. Eine einzelne Zahl = neues Gebot für das letzte Los.
+2. **Mail-Auswertung** (`main.py mail`, Timer alle 15 min): liest per IMAP die Mails, die Catawiki
+   dir schickt (gespeicherte Suchen, Empfehlungen, Favoriten), erkennt die Lose und meldet Treffer.
+   Die Mails werden nur gelesen, nicht verändert.
+
+## Bewertung
+- **Edelmetalle:** Feingewicht aus dem Titel (oz, g, kg, 999/925/585, Karat, Krugerrand, Vreneli,
+  20 Mark …) × Spotpreis (gold-api.com, in €). Treffer, wenn Gesamtpreis ≤ Schmelzwert × SCHWELLE.
   Vergoldet, versilbert, plated, Replik usw. werden ausgeschlossen.
-- **Memorabilia:** Meldung, wenn Gesamtpreis ≤ untere Catawiki-Schätzung × SCHWELLE_MEMO (0,6).
-  Zertifikat (Beckett, PSA, JSA, Icons, COA, Fotobeweis) wird angezeigt, optional Pflicht.
-- **Gesamtpreis** = Gebot × 1,09 + 3 € + Versand (Standard 15 €, falls unbekannt),
-  bei Verkäufern außerhalb der EU + 19 % Einfuhr (nicht bei Gold).
-- Meldungen nur im Fenster 3 h und nochmal 30 min vor Ende. Nachts (23 bis 7 Uhr) lautlos.
-- Knöpfe: Öffnen, Merken (Erinnerung 30 min vor Ende, auch ohne Schnäppchen), Ignorieren.
+- **Memorabilia:** Treffer, wenn Gesamtpreis ≤ untere Catawiki-Schätzung × 0,6.
+- **Gesamtpreis** = Gebot × 1,09 + 3 € + Versand (15 €, wenn unbekannt), außerhalb der EU + 19 %
+  (nicht bei Gold). **Max-Gebot** = höchstes Gebot, bei dem der Gesamtpreis die Grenze nicht überschreitet.
 
 ## Einrichten auf dem Pi
 ```bash
 cd ~ && git clone https://github.com/danieldiezel/catabot.git && cd catabot
 ./einrichten.sh
-nano .env            # TELEGRAM_TOKEN (eigener Bot über @BotFather) und TELEGRAM_CHAT_ID
-venv/bin/python main.py diagnose krugerrand
+nano .env                      # TELEGRAM_TOKEN, TELEGRAM_CHAT_ID, IMAP_*
+sudo systemctl restart catabot-telegram
+venv/bin/python main.py mail-diagnose 7
 ```
+Auf Catawiki: Suchen speichern und Benachrichtigungen per Mail einschalten.
 
 ## Befehle
 | Befehl | Zweck |
 |---|---|
-| `main.py suche` | Neue Lose auf die Beobachtungsliste (Timer: stündlich 6 bis 23 Uhr) |
-| `main.py pruefen` | Lose kurz vor Ende neu laden und melden (Timer: alle 10 min) |
-| `main.py diagnose <Begriff, Los-ID oder URL>` | Zeigt, was der Bot aus der Seite liest |
-| `main.py titel "1 oz Krugerrand 2023"` | Testet die Metall-Erkennung mit Schmelzwert |
-| `main.py spot` | Spotpreise in €/g |
-| `main.py liste` | Was in den nächsten 24 h endet |
+| Telegram `/hilfe`, `/spot`, `/gemerkt` | Hilfe, Spotpreise, gemerkte Lose |
+| `main.py mail` | Mails auswerten (Timer) |
+| `main.py mail-diagnose 7` | zeigt, welche Lose in den Mails der letzten 7 Tage erkannt werden |
+| `main.py titel "1 oz Krugerrand"` | Schmelzwert + Max-Gebot für einen Titel |
+| `main.py spot` | Spotpreise |
 | `python test_offline.py` | Tests ohne Netz |
-
-## Wichtig
-Catawiki hat keine offizielle API. Der Bot liest die öffentlichen Seiten (`__NEXT_DATA__`)
-und die interne Bieten-Schnittstelle, mit Pausen zwischen den Abrufen. Ändert Catawiki den
-Seitenaufbau oder blockt den Pi (403/429), kommt eine Telegram-Warnung bzw. telegram-alarm.
-Dann `diagnose` laufen lassen und die Feldnamen in `catawiki.py` (los_normalisieren) anpassen.

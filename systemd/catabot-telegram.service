@@ -1,0 +1,17 @@
+[Unit]
+Description=Catabot: Telegram-Bot (Link/Titel schicken, Bewertung zurück)
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=600
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=__USER__
+WorkingDirectory=__APP__
+ExecStart=__APP__/venv/bin/python bot.py
+Restart=always
+RestartSec=20
+
+[Install]
+WantedBy=multi-user.target
