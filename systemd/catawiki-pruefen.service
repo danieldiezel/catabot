@@ -2,7 +2,6 @@
 Description=Catawiki-Bot: Lose kurz vor Ende prüfen und melden
 After=network-online.target
 Wants=network-online.target
-OnFailure=telegram-alarm@%n.service
 
 [Service]
 Type=exec
