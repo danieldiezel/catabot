@@ -5,6 +5,7 @@ from datetime import datetime
 
 os.environ["TELEGRAM_TOKEN"] = ""
 os.environ["TELEGRAM_CHAT_ID"] = "42"
+os.environ["IMAP_HOST"] = "test.invalid"
 
 import bewertung  # noqa: E402
 import bot  # noqa: E402
