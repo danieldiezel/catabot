@@ -31,7 +31,12 @@ done
 sudo systemctl daemon-reload
 sudo systemctl enable --now catabot-mail.timer
 sudo systemctl enable catabot-telegram.service
-sudo systemctl restart catabot-telegram.service
+sudo systemctl reset-failed catabot-telegram.service 2>/dev/null || true
+if grep -q '^TELEGRAM_TOKEN=.\+' .env && grep -q '^TELEGRAM_CHAT_ID=.\+' .env; then
+  sudo systemctl restart catabot-telegram.service || echo "   Bot startet nicht: journalctl -u catabot-telegram -n 30"
+else
+  echo "   Telegram-Token/Chat-ID fehlen in .env, Bot bleibt aus (danach: sudo systemctl restart catabot-telegram)"
+fi
 
 if [ -x "$HOME/telegram-alarm/einrichten.sh" ]; then
   echo "   telegram-alarm anbinden"

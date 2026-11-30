@@ -10,7 +10,7 @@ Type=simple
 User=__USER__
 WorkingDirectory=__APP__
 ExecStart=__APP__/venv/bin/python bot.py
-Restart=always
+Restart=on-failure
 RestartSec=20
 
 [Install]
