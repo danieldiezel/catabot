@@ -1,0 +1,9 @@
+[Unit]
+Description=Catawiki-Bot: Prüfen alle 10 Minuten
+
+[Timer]
+OnCalendar=*:0/10
+Persistent=true
+
+[Install]
+WantedBy=timers.target
