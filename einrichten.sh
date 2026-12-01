@@ -31,6 +31,8 @@ done
 sudo systemctl daemon-reload
 sudo systemctl enable --now catabot-mail.timer
 sudo systemctl enable catabot-telegram.service
+sudo systemctl enable catabot-web.service
+sudo systemctl restart catabot-web.service || echo "   Dashboard startet nicht: journalctl -u catabot-web -n 30"
 sudo systemctl reset-failed catabot-telegram.service 2>/dev/null || true
 if grep -q '^TELEGRAM_TOKEN=.\+' .env && grep -q '^TELEGRAM_CHAT_ID=.\+' .env; then
   sudo systemctl restart catabot-telegram.service || echo "   Bot startet nicht: journalctl -u catabot-telegram -n 30"
@@ -40,14 +42,16 @@ fi
 
 if [ -x "$HOME/telegram-alarm/einrichten.sh" ]; then
   echo "   telegram-alarm anbinden"
-  sudo "$HOME/telegram-alarm/einrichten.sh" catabot-mail catabot-telegram \
+  sudo "$HOME/telegram-alarm/einrichten.sh" catabot-mail catabot-telegram catabot-web \
     || echo "   telegram-alarm: bitte von Hand prüfen"
 fi
 
 echo "== Test"
 venv/bin/python main.py spot || echo "   Spotpreis-Abruf fehlgeschlagen (Internet?)"
 echo
-echo "Fertig. Als Nächstes:"
+PORT="$(grep -E '^CATABOT_PORT=' .env | cut -d= -f2)"; PORT="${PORT:-5130}"
+echo "Fertig. Dashboard: http://$(hostname -I | awk '{print $1}'):$PORT"
+echo "Als Nächstes:"
 echo "  nano .env && sudo systemctl restart catabot-telegram   # Token, Chat-ID, IMAP"
 echo "  venv/bin/python main.py mail-diagnose 7                # erkennt er die Catawiki-Mails?"
 echo "  Dem Bot in Telegram /hilfe schicken"

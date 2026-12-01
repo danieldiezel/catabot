@@ -28,7 +28,7 @@ BULLION = [
     (r"philharmoniker", None, UNZE_G),
     (r"britannia", None, UNZE_G),
     (r"(american\s*)?eagle", None, UNZE_G),
-    (r"k(ä|ae|a)nguru|kangaroo|nugget", None, UNZE_G),
+    (r"k(ä|ae|a)nguru|kangaroo", None, UNZE_G),
     (r"vreneli|20\s*(franken|francs|fr\b)|napoleon|marianne", "gold", 5.806),
     (r"10\s*(franken|francs|fr\b).*(vreneli|gold)", "gold", 2.903),
     (r"20\s*mark", "gold", 7.168),
@@ -45,6 +45,8 @@ def _zahl(s: str) -> float:
     s = s.strip()
     if s in BRUECHE:
         return BRUECHE[s]
+    if re.fullmatch(r"1/\d+", s):
+        return 1 / int(s[2:])
     return float(s.replace(",", "."))
 
 
@@ -112,7 +114,9 @@ def feingewicht(text: str):
     f = feinheit(text)
     if gramm and metall:
         if f is None:
-            if "barren" in t or "bar " in t or "bullion" in t:
+            if "nugget" in t:
+                f = 0.90  # Naturnugget: meist 80-95 % Gold
+            elif "barren" in t or "bar " in t or "bullion" in t:
                 f = 0.999
             else:
                 return None

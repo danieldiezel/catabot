@@ -1,0 +1,17 @@
+[Unit]
+Description=Catabot: Dashboard (Lose mit Countdown, Gebot, Wert)
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=600
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=__USER__
+WorkingDirectory=__APP__
+ExecStart=__APP__/venv/bin/python web.py
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

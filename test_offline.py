@@ -67,8 +67,8 @@ m = {"titel": "FC Bayern Trikot signiert Müller, Beckett COA", "gebot": 120,
 r = bewertung.bewerte(m, "memo")
 pruefe("Trikot Schnäppchen", r["schnaeppchen"], True)
 pruefe("Trikot Max-Gebot", r["max_gebot"], float(round((240 - 18) / 1.09)))
-pruefe("Nicht-EU Aufschlag", bewertung.gesamtpreis(100, 10, "US"), round(122 * 1.19, 2))
-pruefe("Max-Gebot Nicht-EU", bewertung.max_gebot(1190, 10, "US"), float(round((1000 - 13) / 1.09)))
+pruefe("Nicht-EU Aufschlag", bewertung.gesamtpreis(100, 10, "US"), round(122 * 1.19 + 12, 2))
+pruefe("Max-Gebot Nicht-EU", bewertung.max_gebot(1202, 10, "US"), float(round((1000 - 13) / 1.09)))
 
 # --- Telegram-Eingabe ---
 e1 = eingabe.lies("Sieh dir dieses Objekt auf Catawiki an: 1 oz Krugerrand 2023 "
@@ -136,6 +136,98 @@ with tempfile.TemporaryDirectory() as tmp:
     pruefe("Bot: Schätzung nachgeliefert", "Max-Gebot" in gesendet[3], True)
     bot.nachricht(db, {"chat": {"id": 99}, "message_id": 1, "text": "1 oz Krugerrand"})
     pruefe("Bot: fremder Chat ignoriert", len(gesendet), 4)
+
+# --- Seitentext + Wiederverkaufswert (Dashboard) ---
+import seite  # noqa: E402
+import wert  # noqa: E402
+from zoneinfo import ZoneInfo  # noqa: E402
+
+SEITE = """Schmuck und EdelsteineDiamantenAuktion: Weiße DiamantenNr. 108973932
+16/40
+Ohne mindestpreis - 1 pcs Diamant (Natürlich) - 1.01 ct - Rund - K - I2 - International Gemological Institute (IGI)
+
+Heute 15:23
+
+Aktuelles Gebot
+€ 71
+Ohne mindestpreis
+18 Gebote
+22 Interessierte
+Bieter 7225
+50 € aus: Israel, Lieferung in 7-16 Tagen
+Endet in 38m 19s
+Verkauft von
+ROYAL JEWELRY
+
+Folgen
+Israel
+Details
+Karatgewicht gesamt
+1,01
+Cut grade
+Fair
+Reinheitsgrad Diamant
+I2
+Diamant-Farbgrad
+K
+Zertifizierung
+International Gemological Institute (IGI)
+Diamanttyp
+Natürlich
+Form
+Rund
+Andere Objekte von ROYAL JEWELRY
+Ring Mindestpreis erreicht Aktuelles Gebot € 9999
+"""
+jetzt = datetime(2026, 12, 1, 14, 45, 0, tzinfo=ZoneInfo("Europe/Berlin"))
+s1 = seite.lies(SEITE, jetzt)
+pruefe("Seite: Nr", s1["id"], 108973932)
+pruefe("Seite: Titel ohne Präfix", s1["titel"][:22], "1 pcs Diamant (Natürli")
+pruefe("Seite: Gebot", s1["gebot"], 71.0)
+pruefe("Seite: Versand", s1["versand"], 50.0)
+pruefe("Seite: Land", s1["land"], "Israel")
+pruefe("Seite: ohne Mindestpreis", s1["mindestpreis"], "ohne")
+pruefe("Seite: Ende 15:23", s1["ende"].strftime("%H:%M"), "15:23")
+pruefe("Seite: andere Lose ignoriert", s1["gebot"] != 9999, True)
+pruefe("Seite: Details Reinheit", s1["details"]["reinheit"], "I2")
+pruefe("Seite: kein Höchstbieter", s1["hoechstbieter"], False)
+w1 = wert.bewerte(s1, spot=lambda m: 108.0)
+pruefe("Wert: Diamant geschätzt", w1["wert"]["art"], "diamant")
+pruefe("Wert: Nicht-EU erkannt", w1["ausserhalb_eu"], True)
+pruefe("Wert: Max-Gebot <= Händlerwert", w1["max_gebot"] < w1["wert"]["tief"], True)
+
+ring = {"titel": "Ring - 14 kt Weißgold - 0.33ct. tw. Diamant (Natürlich)", "gebot": 10,
+        "versand": 40, "land": "Belgien",
+        "details": {"gesamtgewicht": "2,16 g", "feingehalt": "14 kt", "metall": "Weißgold",
+                    "ct_gesamt": "0,33", "anzahl_diamanten": "19", "hauptstein": "Diamant"}}
+w2 = wert.bewerte(ring, spot=lambda m: 108.0)
+pruefe("Wert: Schmuck", w2["wert"]["art"], "schmuck")
+pruefe("Wert: Ring Händlerwert 100-150", 100 <= w2["wert"]["tief"] <= 150, True)
+pruefe("Wert: Ring lohnt bei 10 €", w2["ampel"], "gruen")
+lab = {"titel": "Anhänger - 14 kt Gelbgold - 1.50ct. tw. Diamant (Laborgezüchtet (Lab Grown))",
+       "details": {"gesamtgewicht": "0,81 g", "feingehalt": "14 kt", "metall": "Gelbgold",
+                   "ct_gesamt": "1,50", "diamanttyp": "Laborgezüchtet (Lab Grown)"}}
+pruefe("Wert: Laborstein kaum Wert", wert.schaetze(lab, spot=lambda m: 108.0)["tief"] < 40, True)
+cgl = {"titel": "2 pcs Diamant (Natürlich) - 1.66 ct - Rund - G, H - I2 - CGL (Certified "
+                "Gemological Laboratory of Europe)", "details": {"diamanttyp": "Natürlich"}}
+pruefe("Wert: 'Laboratory' ist kein Laborstein", wert.schaetze(cgl)["zeilen"][0].startswith("Paar"), True)
+pruefe("1/500 oz", fg("2 x 1/500 oz (.999) Gold"), ("gold", round(2 * UNZE / 500, 3)))
+pruefe("Nugget 0,13 g", fg("Gold Nugget- 0.13 g"), ("gold", 0.117))
+
+with tempfile.TemporaryDirectory() as tmp:
+    os.environ["BILDER_PFAD"] = tmp
+    config_db = os.path.join(tmp, "w.db")
+    import config  # noqa: E402
+    config.DB_PFAD = config_db
+    import web  # noqa: E402
+    c = web.app.test_client()
+    r = c.post("/api/lose", data={"text": SEITE})
+    pruefe("Web: speichern", r.status_code, 200)
+    r = c.post("/api/lose/108973932", json={"gebot": "120"})
+    pruefe("Web: neues Gebot", r.json["gebot"], 120.0)
+    pruefe("Web: Liste", len(c.get("/api/lose").json["laufend"]) + len(c.get("/api/lose").json["beendet"]), 1)
+    c.delete("/api/lose/108973932")
+    pruefe("Web: entfernt", len(c.get("/api/lose").json["laufend"]), 0)
 
 print("\nAlles OK" if not fehler else f"\n{fehler} Fehler")
 raise SystemExit(1 if fehler else 0)

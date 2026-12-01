@@ -44,6 +44,13 @@ GEBUEHR_PROZENT = _f("GEBUEHR_PROZENT", 9)
 GEBUEHR_FIX = _f("GEBUEHR_FIX", 3)
 VERSAND_STANDARD = _f("VERSAND_STANDARD", 15)
 EINFUHR_PROZENT = _f("EINFUHR_PROZENT", 19)  # nicht-EU, nicht für Anlagegold
+EINFUHR_FIX = _f("EINFUHR_FIX", 12)          # Auslagepauschale DHL/FedEx bei Einfuhr
+
+# Dashboard
+WEB_PORT = int(_f("CATABOT_PORT", 5130))
+WEB_USER = os.environ.get("WEB_USER", "")    # leer = ohne Passwort (nur im Heimnetz/Tailscale)
+WEB_PASS = os.environ.get("WEB_PASS", "")
+BILDER_PFAD = os.environ.get("BILDER_PFAD", str(BASIS / "bilder"))
 
 # Schwellen
 SCHWELLE_GOLD = _f("SCHWELLE_GOLD", 1.00)      # Gesamtpreis <= Schmelzwert * Faktor

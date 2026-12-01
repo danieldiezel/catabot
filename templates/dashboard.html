@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0B0D10">
+<title>CATABOT</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0B0D10; --panel:#14171C; --panel-2:#1A1E24; --border:#232830;
+    --amber:#E8A33D; --amber-dim:#8A6425; --green:#3DDC84; --red:#FF5C5C; --yellow:#F2D04B;
+    --text:#E7E9EC; --text-dim:#7B838D;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0; background:var(--bg); color:var(--text); font-family:'JetBrains Mono',monospace; font-size:14px;
+    background-image:linear-gradient(var(--border) 1px,transparent 1px),linear-gradient(90deg,var(--border) 1px,transparent 1px);
+    background-size:40px 40px; background-attachment:fixed; min-height:100vh;}
+  header{display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 18px;
+    border-bottom:1px solid var(--border); background:rgba(11,13,16,.92); backdrop-filter:blur(6px);
+    position:sticky; top:0; z-index:10;}
+  h1{font-family:'Oswald',sans-serif; letter-spacing:3px; font-size:20px; margin:0;}
+  h1 small{color:var(--amber); font-size:11px; letter-spacing:2px; margin-left:8px;}
+  h2{font-family:'Oswald',sans-serif; letter-spacing:2px; font-size:14px; color:var(--amber); margin:22px 0 10px;}
+  .knopf{font-family:'Oswald',sans-serif; letter-spacing:1.5px; font-size:13px; background:var(--panel-2);
+    color:var(--text); border:1px solid var(--border); padding:8px 12px; cursor:pointer; text-decoration:none;
+    display:inline-block; border-radius:2px;}
+  .knopf:hover{border-color:var(--amber);}
+  .knopf.haupt{background:var(--amber); color:#111; border-color:var(--amber);}
+  .knopf.klein{font-size:11px; padding:5px 8px;}
+  main{max-width:1200px; margin:0 auto; padding:10px 14px 60px;}
+  .neu{background:var(--panel); border:1px solid var(--border); padding:14px; margin-top:14px; display:none;}
+  .neu.offen{display:block;}
+  .neu textarea{width:100%; min-height:130px; background:var(--bg); color:var(--text); border:1px solid var(--border);
+    font-family:inherit; font-size:13px; padding:8px;}
+  .neu input[type=text]{width:100%; background:var(--bg); color:var(--text); border:1px solid var(--border);
+    font-family:inherit; padding:8px; margin-top:8px;}
+  .neu .zeile{display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:10px;}
+  .hinweis{color:var(--text-dim); font-size:12px; line-height:1.5;}
+  .meldung{color:var(--red); margin-top:8px; font-size:12px;}
+  .gitter{display:grid; grid-template-columns:repeat(auto-fill,minmax(340px,1fr)); gap:12px;}
+  .karte{background:var(--panel); border:1px solid var(--border); border-left:4px solid var(--text-dim);
+    display:flex; gap:12px; padding:12px; position:relative;}
+  .karte.gruen{border-left-color:var(--green);} .karte.gelb{border-left-color:var(--yellow);}
+  .karte.rot{border-left-color:var(--red);} .karte.vorbei{opacity:.55;}
+  .bild{width:104px; height:104px; flex:0 0 104px; background:var(--panel-2); border:1px dashed var(--border);
+    display:flex; align-items:center; justify-content:center; text-align:center; color:var(--text-dim);
+    font-size:11px; cursor:pointer; overflow:hidden;}
+  .bild img{width:100%; height:100%; object-fit:cover;}
+  .inhalt{flex:1; min-width:0;}
+  .titel{font-weight:500; font-size:13px; line-height:1.35; color:var(--text); text-decoration:none;
+    display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden;}
+  .titel:hover{color:var(--amber);}
+  .uhr{font-family:'Oswald',sans-serif; font-size:24px; letter-spacing:1px; margin:6px 0 2px;}
+  .uhr.bald{color:var(--amber);} .uhr.gleich{color:var(--red); animation:blink 1s infinite;}
+  @keyframes blink{50%{opacity:.45;}}
+  .ende{color:var(--text-dim); font-size:11px;}
+  .zahlen{display:grid; grid-template-columns:auto 1fr; gap:3px 10px; margin-top:8px; font-size:12.5px;}
+  .zahlen b{color:var(--text);} .zahlen span{color:var(--text-dim);}
+  .gross{font-size:15px;}
+  .ampel{display:inline-block; font-size:11px; padding:2px 6px; margin-top:6px; font-family:'Oswald',sans-serif; letter-spacing:1px;}
+  .ampel.gruen{background:rgba(61,220,132,.15); color:var(--green);}
+  .ampel.gelb{background:rgba(242,208,75,.13); color:var(--yellow);}
+  .ampel.rot{background:rgba(255,92,92,.13); color:var(--red);}
+  .ampel.grau{background:var(--panel-2); color:var(--text-dim);}
+  .marken{display:flex; gap:5px; flex-wrap:wrap; margin-top:6px;}
+  .marke{font-size:10.5px; padding:2px 6px; border:1px solid var(--border); color:var(--text-dim);}
+  .marke.gut{color:var(--green); border-color:rgba(61,220,132,.4);}
+  .marke.warn{color:var(--amber); border-color:var(--amber-dim);}
+  .erkl{color:var(--text-dim); font-size:11px; margin-top:6px; line-height:1.45;}
+  .aktionen{display:flex; gap:6px; flex-wrap:wrap; margin-top:9px;}
+  .gebot-form{display:flex; gap:4px;}
+  .gebot-form input{width:78px; background:var(--bg); color:var(--text); border:1px solid var(--border);
+    font-family:inherit; padding:4px 6px; font-size:12px;}
+  .leer{color:var(--text-dim); padding:30px 0; text-align:center;}
+  .kopf-rechts{display:flex; gap:8px; align-items:center;}
+  #uhrzeit{color:var(--text-dim); font-size:12px;}
+  @media (max-width:520px){ .gitter{grid-template-columns:1fr;} .bild{width:88px; height:88px; flex-basis:88px;} header{padding:12px;} }
+</style>
+</head>
+<body>
+<header>
+  <h1>CATABOT<small>AUKTIONEN</small></h1>
+  <div class="kopf-rechts">
+    <span id="uhrzeit"></span>
+    <button class="knopf haupt" onclick="neuOeffnen()">+ LOS</button>
+  </div>
+</header>
+<main>
+  <section class="neu" id="neu">
+    <div class="hinweis" id="neu-titel">
+      Losseite in Catawiki öffnen → <b>Alles auswählen → Kopieren</b> → hier einfügen.
+      Bild: Screenshot oder Foto vom Los auswählen (optional).
+    </div>
+    <form id="form" onsubmit="return speichern(event)">
+      <input type="hidden" name="id" id="f-id">
+      <textarea name="text" id="f-text" placeholder="Seitentext hier einfügen …"></textarea>
+      <input type="text" name="link" id="f-link" placeholder="Link (optional, falls die Los-Nr. fehlt)">
+      <div class="zeile">
+        <label class="knopf">BILD WÄHLEN <input type="file" name="bild" id="f-bild" accept="image/*" hidden onchange="bildGewaehlt(this)"></label>
+        <span class="hinweis" id="f-bildname"></span>
+      </div>
+      <div class="zeile">
+        <button class="knopf haupt" type="submit" id="f-knopf">SPEICHERN</button>
+        <button class="knopf" type="button" onclick="neuSchliessen()">ABBRECHEN</button>
+      </div>
+      <div class="meldung" id="f-meldung"></div>
+    </form>
+  </section>
+
+  <h2 id="h-laufend">LÄUFT</h2>
+  <div class="gitter" id="laufend"></div>
+  <div class="leer" id="leer" style="display:none">Noch keine Lose. Oben auf <b>+ LOS</b> tippen und den Seitentext einfügen.</div>
+
+  <div id="block-beendet" style="display:none">
+    <h2>BEENDET <button class="knopf klein" onclick="beendeteWeg()">ALLE ENTFERNEN</button></h2>
+    <div class="gitter" id="beendet"></div>
+  </div>
+  <p class="hinweis" style="margin-top:30px">
+    Gebot und Ende stammen aus dem eingefügten Text, nicht live von Catawiki (Catawiki blockt Abrufe vom Pi).
+    Neues Gebot direkt in der Karte eintragen oder den Seitentext erneut einfügen.<br>
+    Wert: <b>Händler</b> = was ein Ankäufer zahlt (Grundlage fürs Max-Gebot ohne Verlust) · <b>Privat</b> = eBay/Kleinanzeigen.
+    Gesamt = Gebot + 9 % + 3 € + Versand, außerhalb der EU + 19 % Einfuhrumsatzsteuer + 12 € Gebühr.
+  </p>
+</main>
+
+<script>
+let daten = {laufend: [], beendet: []};
+let versatz = 0; // Uhr des Pi minus Uhr des Handys
+const eur = v => v == null ? "?" : new Intl.NumberFormat("de-DE", {maximumFractionDigits: 0}).format(v) + " €";
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const jetzt = () => Date.now() + versatz;
+
+const AMPEL = {
+  gruen: "LOHNT SICH · unter Händlerwert",
+  gelb: "NUR ZUM BEHALTEN · über Händler-, unter Privatwert",
+  rot: "ZU TEUER · über Privatwert",
+  grau: "KEIN WERT GESCHÄTZT"
+};
+
+function restText(ende) {
+  if (!ende) return {t: "Ende unbekannt", k: ""};
+  let s = Math.floor((new Date(ende).getTime() - jetzt()) / 1000);
+  if (s <= 0) return {t: "BEENDET", k: ""};
+  const d = Math.floor(s / 86400); s %= 86400;
+  const h = Math.floor(s / 3600); s %= 3600;
+  const m = Math.floor(s / 60); s %= 60;
+  const p = n => String(n).padStart(2, "0");
+  let t = d ? `${d}T ${h}h ${p(m)}m` : h ? `${h}h ${p(m)}m ${p(s)}s` : `${m}m ${p(s)}s`;
+  const rest = (new Date(ende).getTime() - jetzt()) / 60000;
+  return {t, k: rest < 10 ? "gleich" : rest < 60 ? "bald" : ""};
+}
+
+function vorMin(iso) {
+  if (!iso) return "";
+  const m = Math.round((jetzt() - new Date(iso).getTime()) / 60000);
+  if (m < 1) return "gerade eben";
+  if (m < 60) return `vor ${m} min`;
+  const h = Math.round(m / 60);
+  return h < 24 ? `vor ${h} h` : `vor ${Math.round(h / 24)} T`;
+}
+
+function karte(l, vorbei) {
+  const b = l.bewertung || {}, w = b.wert;
+  const ende = l.ende ? new Date(l.ende) : null;
+  const endeText = ende ? ende.toLocaleString("de-DE", {weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"}) : "";
+  const marken = [];
+  if (l.mindestpreis === "ohne") marken.push(`<span class="marke">ohne Mindestpreis</span>`);
+  if (l.mindestpreis === "nicht erreicht") marken.push(`<span class="marke warn">Mindestpreis nicht erreicht</span>`);
+  if (l.mindestpreis === "erreicht") marken.push(`<span class="marke gut">Mindestpreis erreicht</span>`);
+  if (l.hoechstbieter === 1) marken.push(`<span class="marke gut">Du bist Höchstbieter</span>`);
+  if (b.ausserhalb_eu) marken.push(`<span class="marke warn">außerhalb EU (${esc(l.land)})</span>`);
+  else if (l.land) marken.push(`<span class="marke">${esc(l.land)}</span>`);
+  if (w && w.grob) marken.push(`<span class="marke warn">Wert grob</span>`);
+  const titel = l.url ? `<a class="titel" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.titel)}</a>` : `<span class="titel">${esc(l.titel)}</span>`;
+  const bild = l.bild_url ? `<img src="${esc(l.bild_url)}" alt="">` : "BILD<br>HINZUFÜGEN";
+  const r = restText(l.ende);
+  return `
+  <div class="karte ${b.ampel || "grau"} ${vorbei ? "vorbei" : ""}">
+    <label class="bild" title="Bild ändern">${bild}
+      <input type="file" accept="image/*" hidden onchange="bildHoch(${l.id}, this)"></label>
+    <div class="inhalt">
+      ${titel}
+      <div class="uhr ${r.k}" data-ende="${esc(l.ende || "")}">${r.t}</div>
+      <div class="ende">${endeText ? "endet " + endeText : ""}</div>
+      <div class="zahlen">
+        <span>Gebot</span><b class="gross">${eur(l.gebot)} <span style="font-size:10.5px">(${vorMin(l.text_zeit || l.zuletzt)})</span></b>
+        <span>Gesamt</span><b>${eur(b.gesamt)}${l.versand_geschaetzt ? ' <span style="font-size:10.5px">(Versand geschätzt)</span>' : ""}</b>
+        <span>Wert</span><b>${w ? `${eur(w.tief)} Händler · ${eur(w.hoch)} privat` : "?"}</b>
+        <span>Max-Gebot</span><b style="color:var(--amber)">${b.max_gebot != null ? eur(b.max_gebot) : "?"}</b>
+        ${l.schaetzung_tief ? `<span>Catawiki</span><b style="color:var(--text-dim)">${eur(l.schaetzung_tief)} – ${eur(l.schaetzung_hoch)}</b>` : ""}
+      </div>
+      <div class="ampel ${b.ampel || "grau"}">${AMPEL[b.ampel || "grau"]}</div>
+      <div class="marken">${marken.join("")}</div>
+      ${w && w.zeilen ? `<div class="erkl">${w.zeilen.map(esc).join("<br>")}</div>` : ""}
+      ${b.fehler ? `<div class="erkl" style="color:var(--red)">${esc(b.fehler)}</div>` : ""}
+      ${l.notiz ? `<div class="erkl">📝 ${esc(l.notiz)}</div>` : ""}
+      <div class="aktionen">
+        ${vorbei ? "" : `<form class="gebot-form" onsubmit="return gebotNeu(event, ${l.id})">
+          <input name="g" inputmode="decimal" placeholder="Gebot"><button class="knopf klein">OK</button></form>`}
+        <button class="knopf klein" onclick="textNeu(${l.id})">TEXT NEU</button>
+        <button class="knopf klein" onclick="wertHand(${l.id})">WERT</button>
+        <button class="knopf klein" onclick="notiz(${l.id})">NOTIZ</button>
+        <button class="knopf klein" onclick="weg(${l.id})">✕</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function zeichnen() {
+  document.getElementById("laufend").innerHTML = daten.laufend.map(l => karte(l, false)).join("");
+  document.getElementById("beendet").innerHTML = daten.beendet.map(l => karte(l, true)).join("");
+  document.getElementById("leer").style.display = daten.laufend.length || daten.beendet.length ? "none" : "block";
+  document.getElementById("block-beendet").style.display = daten.beendet.length ? "block" : "none";
+  document.getElementById("h-laufend").textContent = `LÄUFT (${daten.laufend.length})`;
+}
+
+async function laden() {
+  try {
+    const r = await fetch("api/lose");
+    daten = await r.json();
+    versatz = new Date(daten.server_zeit).getTime() - Date.now();
+    const a = document.activeElement;
+    if (a && a.closest && a.closest(".gebot-form")) return; // nicht beim Tippen neu zeichnen
+    zeichnen();
+  } catch (e) { console.log(e); }
+}
+
+function ticken() {
+  document.getElementById("uhrzeit").textContent = new Date(jetzt()).toLocaleTimeString("de-DE");
+  let neuBeendet = false;
+  document.querySelectorAll(".uhr[data-ende]").forEach(el => {
+    const r = restText(el.dataset.ende);
+    if (r.t === "BEENDET" && el.textContent !== "BEENDET" && !el.closest(".vorbei")) neuBeendet = true;
+    el.textContent = r.t;
+    el.className = "uhr " + r.k;
+  });
+  if (neuBeendet) laden();
+}
+
+function neuOeffnen(id) {
+  document.getElementById("neu").classList.add("offen");
+  document.getElementById("f-id").value = id || "";
+  document.getElementById("neu-titel").innerHTML = id
+    ? "<b>Text aktualisieren:</b> Losseite neu kopieren und einfügen (neues Gebot, Ende)."
+    : "Losseite in Catawiki öffnen → <b>Alles auswählen → Kopieren</b> → hier einfügen. Bild: Screenshot oder Foto vom Los (optional).";
+  window.scrollTo({top: 0, behavior: "smooth"});
+  document.getElementById("f-text").focus();
+}
+function neuSchliessen() {
+  document.getElementById("form").reset();
+  document.getElementById("f-bildname").textContent = "";
+  document.getElementById("f-meldung").textContent = "";
+  document.getElementById("neu").classList.remove("offen");
+}
+function bildGewaehlt(input) {
+  document.getElementById("f-bildname").textContent = input.files[0] ? input.files[0].name : "";
+}
+
+async function speichern(ev) {
+  ev.preventDefault();
+  const knopf = document.getElementById("f-knopf");
+  knopf.disabled = true; knopf.textContent = "…";
+  try {
+    const r = await fetch("api/lose", {method: "POST", body: new FormData(document.getElementById("form"))});
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.fehler || r.statusText);
+    neuSchliessen();
+    await laden();
+  } catch (e) {
+    document.getElementById("f-meldung").textContent = "Fehler: " + e.message;
+  } finally { knopf.disabled = false; knopf.textContent = "SPEICHERN"; }
+  return false;
+}
+
+async function aendern(id, werte) {
+  await fetch(`api/lose/${id}`, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(werte)});
+  await laden();
+}
+function gebotNeu(ev, id) {
+  ev.preventDefault();
+  const v = ev.target.g.value.trim();
+  if (v) aendern(id, {gebot: v.replace(/\./g, "").replace(",", ".")});
+  return false;
+}
+function textNeu(id) { neuOeffnen(id); }
+function wertHand(id) {
+  const v = prompt("Wert von Hand: Händler-Privat in €, z. B. 300-450 (leer = automatisch schätzen)");
+  if (v === null) return;
+  const t = v.split(/[-–]/).map(x => x.trim().replace(/\./g, "").replace(",", "."));
+  aendern(id, {wert_tief: t[0] || null, wert_hoch: t[1] || t[0] || null});
+}
+function notiz(id) {
+  const l = [...daten.laufend, ...daten.beendet].find(x => x.id === id);
+  const v = prompt("Notiz", l && l.notiz || "");
+  if (v !== null) aendern(id, {notiz: v});
+}
+async function weg(id) {
+  if (!confirm("Vom Dashboard entfernen?")) return;
+  await fetch(`api/lose/${id}`, {method: "DELETE"});
+  laden();
+}
+async function beendeteWeg() {
+  await fetch("api/beendete-entfernen", {method: "POST"});
+  laden();
+}
+async function bildHoch(id, input) {
+  if (!input.files[0]) return;
+  const fd = new FormData(); fd.append("bild", input.files[0]);
+  await fetch(`api/lose/${id}/bild`, {method: "POST", body: fd});
+  laden();
+}
+
+laden();
+setInterval(ticken, 1000);
+setInterval(laden, 30000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) laden(); });
+</script>
+</body>
+</html>

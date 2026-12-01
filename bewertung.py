@@ -4,7 +4,7 @@ import metalle
 from catawiki import eur
 
 EU = {"AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU", "IE",
-      "IT", "LV", "LT", "LU", "MT", "NL", "PL", "PT", "RO", "SK", "SI", "ES", "SE"}
+      "IT", "LV", "LT", "LU", "MT", "NL", "PL", "PT", "RO", "SK", "SI", "ES", "SE", "EU"}
 EU_NAMEN = {"deutschland", "germany", "österreich", "austria", "niederlande", "netherlands",
             "belgien", "belgium", "frankreich", "france", "italien", "italy", "spanien",
             "spain", "portugal", "polen", "poland", "irland", "ireland", "luxemburg",
@@ -30,7 +30,7 @@ def gesamtpreis(gebot: float, versand, land=None, anlagegold=False) -> float:
     v = versand if versand is not None else config.VERSAND_STANDARD
     summe = gebot * (1 + config.GEBUEHR_PROZENT / 100) + config.GEBUEHR_FIX + v
     if ausserhalb_eu(land) and not anlagegold:
-        summe *= 1 + config.EINFUHR_PROZENT / 100
+        summe = summe * (1 + config.EINFUHR_PROZENT / 100) + config.EINFUHR_FIX
     return round(summe, 2)
 
 
@@ -38,7 +38,7 @@ def max_gebot(grenze: float, versand, land=None, anlagegold=False) -> float:
     """Höchstes Gebot, bei dem der Gesamtpreis noch <= grenze bleibt."""
     v = versand if versand is not None else config.VERSAND_STANDARD
     if ausserhalb_eu(land) and not anlagegold:
-        grenze /= 1 + config.EINFUHR_PROZENT / 100
+        grenze = (grenze - config.EINFUHR_FIX) / (1 + config.EINFUHR_PROZENT / 100)
     return max(0.0, round((grenze - config.GEBUEHR_FIX - v) / (1 + config.GEBUEHR_PROZENT / 100), 0))
 
 

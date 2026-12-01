@@ -33,7 +33,13 @@ CREATE TABLE IF NOT EXISTS mails (mid TEXT PRIMARY KEY, betreff TEXT, lose INTEG
 """
 
 FELDER = ("titel", "beschreibung", "url", "gebot", "schaetzung_tief", "schaetzung_hoch",
-          "ende", "reserve_erreicht", "hat_reserve", "land", "score", "versand")
+          "ende", "reserve_erreicht", "hat_reserve", "land", "score", "versand",
+          "details", "mindestpreis", "hoechstbieter", "verkaeufer", "bild", "auf_dashboard")
+
+# Spalten, die nach der ersten Version dazukamen (werden bei alten DBs ergänzt)
+NEUE_SPALTEN = {"details": "TEXT", "mindestpreis": "TEXT", "hoechstbieter": "INTEGER",
+                "verkaeufer": "TEXT", "bild": "TEXT", "auf_dashboard": "INTEGER DEFAULT 0",
+                "wert_tief": "REAL", "wert_hoch": "REAL", "notiz": "TEXT", "text_zeit": "TEXT"}
 
 
 def _jetzt():
@@ -45,6 +51,11 @@ class DB:
         self.con = sqlite3.connect(pfad or config.DB_PFAD)
         self.con.row_factory = sqlite3.Row
         self.con.executescript(SCHEMA)
+        vorhanden = {z["name"] for z in self.con.execute("PRAGMA table_info(lose)")}
+        for spalte, typ in NEUE_SPALTEN.items():
+            if spalte not in vorhanden:
+                self.con.execute(f"ALTER TABLE lose ADD COLUMN {spalte} {typ}")
+        self.con.commit()
 
     def los_speichern(self, los: dict, kategorie=None, suchbegriff=None):
         werte = {k: los.get(k) for k in FELDER}
@@ -85,10 +96,13 @@ class DB:
         self.con.execute(f"UPDATE lose SET {sql} WHERE id=?", (*werte.values(), lid))
         self.con.commit()
 
+    def dashboard(self):
+        return self.con.execute("SELECT * FROM lose WHERE auf_dashboard=1").fetchall()
+
     def aufraeumen(self, tage=14):
         self.con.execute(
-            "DELETE FROM lose WHERE ende IS NOT NULL AND ende < datetime('now', ?)",
-            (f"-{tage} days",))
+            "DELETE FROM lose WHERE ende IS NOT NULL AND ende < datetime('now', ?) "
+            "AND COALESCE(auf_dashboard, 0)=0", (f"-{tage} days",))
         self.con.commit()
 
     def mail_bekannt(self, mid):
