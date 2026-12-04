@@ -10,6 +10,7 @@ from email.header import decode_header, make_header
 from html.parser import HTMLParser
 
 import config
+import seite
 from catawiki import geld, los_ids, los_url
 
 SCHAETZUNG = re.compile(
@@ -91,8 +92,46 @@ def lose_aus_html(html: str) -> list:
             continue
         lose.append({"id": lid, "titel": titel, "url": los_url(lid), "gebot": gebot,
                      "schaetzung_tief": tief, "schaetzung_hoch": hoch, "versand": None,
-                     "land": None, "beschreibung": ""})
+                     "land": None, "beschreibung": "", "ende": ende_aus_text(seg)})
     return lose
+
+
+MONATE = {"jan": 1, "feb": 2, "mär": 3, "mar": 3, "apr": 4, "mai": 5, "may": 5, "jun": 6,
+          "jul": 7, "aug": 8, "sep": 9, "okt": 10, "oct": 10, "nov": 11, "dez": 12, "dec": 12}
+
+
+def ende_aus_text(text, jetzt=None):
+    """Ende aus Mailtext, falls Catawiki es mitschickt (sonst None).
+    Erkennt 'Endet in 2 Std 5 Min', 'endet heute/morgen 19:22', 'endet am 7. Dez. 19:22'."""
+    jetzt = jetzt or datetime.now(seite.BERLIN)
+    m = re.search(r"(?:endet|schließt|ends?|closes?)\s+in\s+((?:\d+\s*(?:tagen?|tage?|t|std\.?|stunden?|h|"
+                  r"min\.?|minuten?|m|days?|hours?|minutes?)\s*)+)", text, re.I)
+    if m:
+        t = m.group(1).lower()
+        teile = re.findall(r"(\d+)\s*([a-zä]+)", t)
+        d = timedelta()
+        for zahl, einheit in teile:
+            z = int(zahl)
+            if einheit.startswith(("tag", "day")) or einheit == "t":
+                d += timedelta(days=z)
+            elif einheit.startswith(("std", "stu", "hour")) or einheit == "h":
+                d += timedelta(hours=z)
+            elif einheit.startswith("m"):
+                d += timedelta(minutes=z)
+        if d:
+            return jetzt + d
+    m = re.search(r"(?:endet|schließt|ends?)\s*:?\s*(heute|morgen|today|tomorrow)?\s*(?:um\s*)?(\d{1,2}):(\d{2})",
+                  text, re.I)
+    if m and m.group(1):
+        tag = jetzt.date() + timedelta(days=1 if m.group(1).lower() in ("morgen", "tomorrow") else 0)
+        return datetime(tag.year, tag.month, tag.day, int(m.group(2)), int(m.group(3)), tzinfo=seite.BERLIN)
+    m = re.search(r"(?:endet|schließt|ends?)\s*(?:am|on)?\s*(?:\w+\.?,?\s*)?(\d{1,2})\.?\s*([a-zä]{3})\w*\.?\s*"
+                  r"(?:\d{4}\s*)?(?:um\s*|,\s*)?(\d{1,2}):(\d{2})", text, re.I)
+    if m and m.group(2).lower() in MONATE:
+        monat = MONATE[m.group(2).lower()]
+        jahr = jetzt.year + (1 if monat < jetzt.month else 0)
+        return datetime(jahr, monat, int(m.group(1)), int(m.group(3)), int(m.group(4)), tzinfo=seite.BERLIN)
+    return None
 
 
 def _html_teil(msg) -> str:

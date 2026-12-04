@@ -1,0 +1,9 @@
+[Unit]
+Description=Catabot: Erinnerung vor Auktionsende
+After=network-online.target
+
+[Service]
+Type=exec
+User=__USER__
+WorkingDirectory=__APP__
+ExecStart=__APP__/venv/bin/python main.py erinnern

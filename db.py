@@ -34,12 +34,14 @@ CREATE TABLE IF NOT EXISTS mails (mid TEXT PRIMARY KEY, betreff TEXT, lose INTEG
 
 FELDER = ("titel", "beschreibung", "url", "gebot", "schaetzung_tief", "schaetzung_hoch",
           "ende", "reserve_erreicht", "hat_reserve", "land", "score", "versand",
-          "details", "mindestpreis", "hoechstbieter", "verkaeufer", "bild", "auf_dashboard")
+          "details", "mindestpreis", "hoechstbieter", "verkaeufer", "bild", "auf_dashboard",
+          "quelle")
 
 # Spalten, die nach der ersten Version dazukamen (werden bei alten DBs ergänzt)
 NEUE_SPALTEN = {"details": "TEXT", "mindestpreis": "TEXT", "hoechstbieter": "INTEGER",
                 "verkaeufer": "TEXT", "bild": "TEXT", "auf_dashboard": "INTEGER DEFAULT 0",
-                "wert_tief": "REAL", "wert_hoch": "REAL", "notiz": "TEXT", "text_zeit": "TEXT"}
+                "wert_tief": "REAL", "wert_hoch": "REAL", "notiz": "TEXT", "text_zeit": "TEXT",
+                "erinnert": "INTEGER DEFAULT 0", "quelle": "TEXT"}
 
 
 def _jetzt():
@@ -60,7 +62,8 @@ class DB:
     def los_speichern(self, los: dict, kategorie=None, suchbegriff=None):
         werte = {k: los.get(k) for k in FELDER}
         if werte["ende"] is not None and not isinstance(werte["ende"], str):
-            werte["ende"] = werte["ende"].isoformat()
+            e = werte["ende"]
+            werte["ende"] = (e.astimezone(timezone.utc) if e.tzinfo else e).isoformat()
         alt = self.con.execute("SELECT id FROM lose WHERE id=?", (los["id"],)).fetchone()
         if alt:
             # nur vorhandene Werte überschreiben

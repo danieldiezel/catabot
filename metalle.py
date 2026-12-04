@@ -91,6 +91,11 @@ def stueckzahl(text: str) -> int:
     return 1
 
 
+PRAEGESTAETTEN = (r"hafner|heraeus|umicore|valcambi|pamp|argor|degussa|metalor|rand refinery|"
+                  r"perth mint|royal mint|münze österreich|muenze oesterreich|geiger|pro aurum|"
+                  r"philoro|kinebar|european mint|germania mint|asahi|credit suisse|ubs")
+
+
 def feingewicht(text: str):
     """Liefert (metall, feingewicht_g, erklaerung) oder None."""
     if ist_ausgeschlossen(text):
@@ -116,7 +121,9 @@ def feingewicht(text: str):
         if f is None:
             if "nugget" in t:
                 f = 0.90  # Naturnugget: meist 80-95 % Gold
-            elif "barren" in t or "bar " in t or "bullion" in t:
+            elif ("barren" in t or "bar " in t or "bullion" in t or re.search(PRAEGESTAETTEN, t)
+                  or re.match(r"\s*\d+(?:[.,]\d+)?\s*(?:g|gramm|gram)\s*-\s*(?:gold|silber|silver|platin)", t)):
+                # Catawiki-Barrenformat "2 Gramm - Gold - C. Hafner" oder bekannte Scheideanstalt
                 f = 0.999
             else:
                 return None

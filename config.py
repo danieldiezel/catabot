@@ -52,6 +52,10 @@ WEB_USER = os.environ.get("WEB_USER", "")    # leer = ohne Passwort (nur im Heim
 WEB_PASS = os.environ.get("WEB_PASS", "")
 BILDER_PFAD = os.environ.get("BILDER_PFAD", str(BASIS / "bilder"))
 
+# Erinnerung vor Auktionsende (Dashboard-Lose und Mail-Treffer mit bekanntem Ende)
+ERINNERUNG_MIN = int(_f("ERINNERUNG_MIN", 60))
+MAIL_AUF_DASHBOARD = os.environ.get("MAIL_AUF_DASHBOARD", "1") == "1"
+
 # Schwellen
 SCHWELLE_GOLD = _f("SCHWELLE_GOLD", 1.00)      # Gesamtpreis <= Schmelzwert * Faktor
 SCHWELLE_SILBER = _f("SCHWELLE_SILBER", 1.00)

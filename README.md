@@ -13,6 +13,22 @@ sondern nutzt nur, was ohnehin bei dir ankommt:
    dir schickt (gespeicherte Suchen, Empfehlungen, Favoriten), erkennt die Lose und meldet Treffer.
    Die Mails werden nur gelesen, nicht verändert.
 
+## Automatische Suche + Erinnerung vor Ende
+
+Catawiki blockt Abrufe vom Pi, deshalb sucht Catawiki selbst für dich:
+1. Auf Catawiki **Suchen speichern** und dafür **E-Mail-Benachrichtigungen** einschalten, z. B.
+   „Diamant IGI“, „Diamant GIA“, „Goldbarren“, „Gold Gramm“, „585 Gold Ring“.
+2. `main.py mail` (Timer alle 15 min) liest diese Mails, bewertet jedes Los mit `wert.py`
+   (Diamanten, Goldschmuck, Barren, Sammlerstücke) und meldet per Telegram alles, dessen
+   Gebot unter dem **Max-Gebot** liegt. Treffer landen automatisch im Dashboard.
+3. `main.py erinnern` (Timer alle 5 min) schickt für jedes Dashboard-Los mit bekanntem Ende
+   **einmal ca. 60 min vor Schluss** eine Telegram-Nachricht mit Wert und Max-Gebot
+   (`ERINNERUNG_MIN` in `.env`). Ende bekannt = aus dem eingefügten Seitentext oder aus der Mail.
+
+Grenzen: Gebot, Versand und Land stehen nicht in jeder Mail. Ohne Versand rechnet der Bot mit
+15 € aus der EU und warnt, das vor dem Bieten zu prüfen. Am besten gleich das Max-Gebot setzen,
+dann muss man zum Ende nicht online sein.
+
 ## Dashboard (`web.py`, Dienst `catabot-web`, Port 5130)
 
 Alle Lose, die dich interessieren, auf einer Seite: nach Ende sortiert, mit Countdown, Bild,

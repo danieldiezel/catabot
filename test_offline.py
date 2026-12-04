@@ -1,7 +1,8 @@
 """Offline-Tests ohne Netz: python test_offline.py"""
 import os
 import tempfile
-from datetime import datetime
+import time
+from datetime import datetime, timedelta, timezone
 
 os.environ["TELEGRAM_TOKEN"] = ""
 os.environ["TELEGRAM_CHAT_ID"] = "42"
@@ -228,6 +229,29 @@ with tempfile.TemporaryDirectory() as tmp:
     pruefe("Web: Liste", len(c.get("/api/lose").json["laufend"]) + len(c.get("/api/lose").json["beendet"]), 1)
     c.delete("/api/lose/108973932")
     pruefe("Web: entfernt", len(c.get("/api/lose").json["laufend"]), 0)
+
+# --- Mail: Ende + Erinnerung ---
+import main as hauptprogramm  # noqa: E402
+j0 = datetime(2026, 12, 4, 8, 0, tzinfo=ZoneInfo("Europe/Berlin"))
+pruefe("Mail-Ende: 'Endet in 2 Std 30 Min'", mail.ende_aus_text("Endet in 2 Std 30 Min", j0).strftime("%H:%M"), "10:30")
+pruefe("Mail-Ende: 'endet heute 15:11'", mail.ende_aus_text("Los endet heute 15:11", j0).strftime("%H:%M"), "15:11")
+pruefe("Mail-Ende: 'Endet am 7. Dez. 19:22'", mail.ende_aus_text("Endet am 7. Dez. 19:22", j0).strftime("%d.%m %H:%M"), "07.12 19:22")
+pruefe("Mail-Ende: nichts", mail.ende_aus_text("Jetzt bieten", j0), None)
+
+with tempfile.TemporaryDirectory() as tmp:
+    db2 = DB(os.path.join(tmp, "e.db"))
+    db2.spot_schreiben("gold", 108.0, time.time() + 9999)
+    jetzt_utc = datetime(2026, 12, 4, 13, 0, tzinfo=timezone.utc)
+    for lid, minuten in ((111, 45), (222, 180)):
+        db2.los_speichern({"id": lid, "titel": "2 Gramm - Gold - C. Hafner", "gebot": 150,
+                           "ende": jetzt_utc + timedelta(minutes=minuten), "auf_dashboard": 1,
+                           "versand": 15, "land": "Deutschland"})
+    gesendet.clear()
+    hauptprogramm.erinnern(db2, jetzt_utc)
+    pruefe("Erinnerung: nur das Los < 60 min", len(gesendet), 1)
+    pruefe("Erinnerung: Text mit Max-Gebot", "Max-Gebot" in gesendet[0], True)
+    hauptprogramm.erinnern(db2, jetzt_utc)
+    pruefe("Erinnerung: nur einmal", len(gesendet), 1)
 
 print("\nAlles OK" if not fehler else f"\n{fehler} Fehler")
 raise SystemExit(1 if fehler else 0)

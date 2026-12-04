@@ -26,3 +26,31 @@ def text(los: dict, ergebnis: dict, quelle: str = "") -> str:
     if quelle:
         z.append(f"<i>{e(quelle)}</i>")
     return "\n".join(z)
+
+
+ART = {"edelmetall": "🥇", "schmuck": "💍", "diamant": "💎", "sammler": "⚽", "manuell": "✍️"}
+
+
+def wert_text(los: dict, b: dict, kopf: str = "", quelle: str = "") -> str:
+    """Meldung mit Wiederverkaufswert (wert.py) für Mail-Treffer und Erinnerungen."""
+    w = b["wert"]
+    z = []
+    if kopf:
+        z.append(f"<b>{e(kopf)}</b>")
+    z.append(f"{ART.get(w.get('art'), '🔎')} <b>{e(los.get('titel'))}</b>")
+    gebot = los.get("gebot")
+    if gebot is not None:
+        z.append(f"Gebot {eur(gebot)} → Gesamt <b>{eur(b['gesamt'])}</b>")
+    z.append(f"Wert: <b>{eur(w['tief'])}</b> Händler · {eur(w['hoch'])} privat"
+             + (" (grob)" if w.get("grob") else ""))
+    z.append(f"💰 <b>Max-Gebot: {eur(b['max_gebot'])}</b> (ohne Verlust wiederverkaufbar)")
+    for zeile in w.get("zeilen", [])[:3]:
+        z.append(f"<i>{e(zeile)}</i>")
+    if los.get("versand") is None:
+        z.append(f"⚠️ Versand/Land unbekannt, gerechnet mit {config.VERSAND_STANDARD:g} € aus der EU. "
+                 "Vor dem Bieten prüfen (Israel/Indien/USA: +50-110 € und 19 % Einfuhr)")
+    elif bewertung.ausserhalb_eu(los.get("land")):
+        z.append(f"🌍 außerhalb der EU ({e(los.get('land'))}), Einfuhr eingerechnet")
+    if quelle:
+        z.append(f"<i>{e(quelle)}</i>")
+    return "\n".join(z)

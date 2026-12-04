@@ -30,6 +30,7 @@ for f in systemd/*.service systemd/*.timer; do
 done
 sudo systemctl daemon-reload
 sudo systemctl enable --now catabot-mail.timer
+sudo systemctl enable --now catabot-erinnern.timer
 sudo systemctl enable catabot-telegram.service
 sudo systemctl enable catabot-web.service
 sudo systemctl restart catabot-web.service || echo "   Dashboard startet nicht: journalctl -u catabot-web -n 30"
@@ -42,7 +43,7 @@ fi
 
 if [ -x "$HOME/telegram-alarm/einrichten.sh" ]; then
   echo "   telegram-alarm anbinden"
-  sudo "$HOME/telegram-alarm/einrichten.sh" catabot-mail catabot-telegram catabot-web \
+  sudo "$HOME/telegram-alarm/einrichten.sh" catabot-mail catabot-erinnern catabot-telegram catabot-web \
     || echo "   telegram-alarm: bitte von Hand prüfen"
 fi
 
