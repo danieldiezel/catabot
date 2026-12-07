@@ -75,7 +75,7 @@ EBAY_MARKTPLATZ = os.environ.get("EBAY_MARKTPLATZ", "EBAY_DE")
 EBAY_PLZ = os.environ.get("EBAY_PLZ", "")                # deine PLZ, damit eBay den Versand nach Hause rechnet
 EBAY_SUCHEN = [s.strip() for s in os.environ.get(
     "EBAY_SUCHEN",
-    "585 gold gramm;750 gold gramm;333 gold gramm;goldkette 585;goldring 585;altgold;"
+    "gold 585;gold 750;gold 333;goldkette;goldring;goldarmband;altgold;"
     "goldbarren;goldmünze;diamant gia;brillant igi").split(";") if s.strip()]
 EBAY_FENSTER_MIN = int(_f("EBAY_FENSTER_MIN", 75))       # Auktionen, die in so vielen Minuten enden
 EBAY_MAX_PREIS = _f("EBAY_MAX_PREIS", 3000)              # teurere Auktionen ignorieren
