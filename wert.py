@@ -95,8 +95,13 @@ def _aus_titel(titel):
     m = re.search(r"(\d+)\s*pcs", t)
     if m:
         d["anzahl_diamanten"] = m.group(1)
+    # "14ct Gold" (britisch) = 14 Karat Gold, keine 14 ct Steine
+    gold_ct = re.search(r"\b(9|10|14|18|22|24)\s*ct\.?\s*(?:yellow\s+|white\s+|rose\s+|gelb|weiß|weiss|rot|ros[eé])?\s*gold", t, re.I)
+    if gold_ct:
+        d["feingehalt"] = gold_ct.group(1) + " kt"
+        t = t[:gold_ct.start()] + t[gold_ct.end():]
     m = re.search(r"(\d+(?:[.,]\d+)?)\s*ct", t)
-    if m:
+    if m and re.search(r"diamant|diamond|brillant|ct\.?\s*tw|ctw|karat", t, re.I):
         d["ct_gesamt"] = m.group(1)
     teile = [x.strip() for x in t.split(" - ")]
     for x in teile:
@@ -154,7 +159,13 @@ def schaetze(los: dict, spot=None, db=None):
     if schmuck and not re.search(r"\boz\b|ounce|unze", f"{gewicht} {titel}", re.I):
         fein = _feinheit(d.get("feingehalt") or titel)
         ct_alle = _zahl(d.get("ct_gesamt")) or ((_zahl(d.get("ct_haupt")) or 0) + (_zahl(d.get("ct_neben")) or 0))
+        if ct_alle and ct_alle * GRAMM_PRO_CT >= _zahl(gewicht):
+            zeilen.append("Steingewicht passt nicht zum Gesamtgewicht, Steine nicht berücksichtigt")
+            ct_alle = 0
+            d = {k: v for k, v in d.items() if k not in ("ct_gesamt", "ct_haupt", "ct_neben")}
         netto = max(0.0, _zahl(gewicht) - (ct_alle or 0) * GRAMM_PRO_CT)
+        if netto <= 0:
+            return None
         g_fein = netto * fein
         wert = g_fein * _spot(metall, spot, db)
         tief, hoch = wert * SCHMUCK_METALL[0], wert * SCHMUCK_METALL[1]

@@ -169,7 +169,7 @@ def los_aus(teil, details=None):
         if m and not re.search(r"\boz\b|unze|ounce", los["titel"], re.I):
             los["details"]["gesamtgewicht"] = f"{m.group(1)} g"
     if "feingehalt" not in los["details"]:
-        m = re.search(r"\b(999|986|916|900|750|585|417|375|333)\b|\b(24|22|18|14|9|8)\s*(?:k|kt|karat)\b",
+        m = re.search(r"\b(999|986|916|900|750|585|417|375|333)\b|\b(24|22|18|14|10|9|8)\s*(?:k|kt|ct|karat)\b",
                       los["titel"], re.I)
         if m:
             los["details"]["feingehalt"] = m.group(1) or f"{m.group(2)} kt"
@@ -227,6 +227,9 @@ def kandidat(los, spot):
         return b, False
     if w.get("grob") or w["tief"] <= 0:
         return b, False
+    if w.get("art") == "schmuck" and not re.search(r"diamant|diamond|brillant", los["titel"], re.I) \
+            and any("Besatz" in z for z in w.get("zeilen", [])):
+        return b, False   # Steinwert ohne Steine im Titel: Lesefehler, lieber nicht melden
     return b, los["gebot"] + config.EBAY_MIN_ABSTAND <= b["max_gebot"]
 
 
