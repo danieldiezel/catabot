@@ -1,0 +1,9 @@
+[Unit]
+Description=Catabot: alle 10 Minuten eBay prüfen
+
+[Timer]
+OnCalendar=*:0/10
+Persistent=true
+
+[Install]
+WantedBy=timers.target

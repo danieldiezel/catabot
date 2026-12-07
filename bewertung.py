@@ -26,20 +26,29 @@ def ausserhalb_eu(land) -> bool:
     return not (l.upper() in EU or l.lower() in EU_NAMEN)
 
 
-def gesamtpreis(gebot: float, versand, land=None, anlagegold=False) -> float:
-    v = versand if versand is not None else config.VERSAND_STANDARD
-    summe = gebot * (1 + config.GEBUEHR_PROZENT / 100) + config.GEBUEHR_FIX + v
+def _gebuehr(plattform):
+    """(Prozent, fix, Standardversand). eBay.de: keine Käufergebühr."""
+    if plattform == "ebay":
+        return 0.0, 0.0, config.EBAY_VERSAND_STANDARD
+    return config.GEBUEHR_PROZENT, config.GEBUEHR_FIX, config.VERSAND_STANDARD
+
+
+def gesamtpreis(gebot: float, versand, land=None, anlagegold=False, plattform="catawiki") -> float:
+    prozent, fix, standard = _gebuehr(plattform)
+    v = versand if versand is not None else standard
+    summe = gebot * (1 + prozent / 100) + fix + v
     if ausserhalb_eu(land) and not anlagegold:
         summe = summe * (1 + config.EINFUHR_PROZENT / 100) + config.EINFUHR_FIX
     return round(summe, 2)
 
 
-def max_gebot(grenze: float, versand, land=None, anlagegold=False) -> float:
+def max_gebot(grenze: float, versand, land=None, anlagegold=False, plattform="catawiki") -> float:
     """Höchstes Gebot, bei dem der Gesamtpreis noch <= grenze bleibt."""
-    v = versand if versand is not None else config.VERSAND_STANDARD
+    prozent, fix, standard = _gebuehr(plattform)
+    v = versand if versand is not None else standard
     if ausserhalb_eu(land) and not anlagegold:
         grenze = (grenze - config.EINFUHR_FIX) / (1 + config.EINFUHR_PROZENT / 100)
-    return max(0.0, round((grenze - config.GEBUEHR_FIX - v) / (1 + config.GEBUEHR_PROZENT / 100), 0))
+    return max(0.0, round((grenze - fix - v) / (1 + prozent / 100), 0))
 
 
 def kategorie_fuer(titel: str, text: str = "") -> str:

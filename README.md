@@ -87,3 +87,22 @@ Auf Catawiki: Suchen speichern und Benachrichtigungen per Mail einschalten.
 | `main.py titel "1 oz Krugerrand"` | Schmelzwert + Max-Gebot für einen Titel |
 | `main.py spot` | Spotpreise |
 | `python test_offline.py` | Tests ohne Netz |
+
+## eBay-Schnäppchen (automatisch)
+
+Anders als Catawiki erlaubt eBay die Suche über die offizielle Browse API. Der Timer
+`catabot-ebay` läuft alle 10 Minuten, holt Auktionen, die in den nächsten 75 Minuten enden,
+schätzt den Wiederverkaufswert (Gold nach Gewicht und Feingehalt, Diamanten nach Farbe,
+Reinheit, Karat und Labor) und meldet per Telegram, wenn das Gebot mindestens 15 € unter dem
+Max-Gebot liegt. Treffer landen auch im Dashboard. Bieten musst du selbst.
+
+Einrichten:
+1. developer.ebay.com > Application Keys > **Production**-Keyset anlegen.
+2. Bei „Marketplace Account Deletion“ die Ausnahme wählen („I do not persist eBay user data“),
+   der Bot speichert keine Nutzerdaten.
+3. In `.env`: `EBAY_CLIENT_ID` (App ID), `EBAY_CLIENT_SECRET` (Cert ID), `EBAY_PLZ`.
+4. `./einrichten.sh`, danach testen: `venv/bin/python main.py ebay-diagnose 585 gold gramm`
+
+Gemeldet wird nie: vergoldet, Modeschmuck, Edelstahl, Moissanit, Zirkonia, Laborsteine,
+Artikel ohne Gewicht oder ohne Diamant-Angaben. eBay.de verlangt von Käufern keine Gebühr,
+gerechnet wird mit Gebot + Versand (außerhalb der EU zusätzlich 19 % Einfuhr + Pauschale).

@@ -65,8 +65,11 @@ def als_dict(z, db):
              "max_gebot": None, "ampel": "grau", "fehler": f"Bewertung fehlgeschlagen: {ex}",
              "ausserhalb_eu": bewertung.ausserhalb_eu(los.get("land"))}
     los["bewertung"] = b
-    los["bild_url"] = f"bild/{los['bild']}?v={int(Path(BILDER / los['bild']).stat().st_mtime)}" \
-        if los.get("bild") and (BILDER / los["bild"]).exists() else None
+    if (los.get("bild") or "").startswith("https://"):
+        los["bild_url"] = los["bild"]          # eBay-Bild direkt verlinkt
+    else:
+        los["bild_url"] = f"bild/{los['bild']}?v={int(Path(BILDER / los['bild']).stat().st_mtime)}" \
+            if los.get("bild") and (BILDER / los["bild"]).exists() else None
     los["versand_geschaetzt"] = los.get("versand") is None
     return los
 

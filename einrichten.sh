@@ -31,6 +31,7 @@ done
 sudo systemctl daemon-reload
 sudo systemctl enable --now catabot-mail.timer
 sudo systemctl enable --now catabot-erinnern.timer
+sudo systemctl enable --now catabot-ebay.timer
 sudo systemctl enable catabot-telegram.service
 sudo systemctl enable catabot-web.service
 sudo systemctl restart catabot-web.service || echo "   Dashboard startet nicht: journalctl -u catabot-web -n 30"
@@ -43,7 +44,7 @@ fi
 
 if [ -x "$HOME/telegram-alarm/einrichten.sh" ]; then
   echo "   telegram-alarm anbinden"
-  sudo "$HOME/telegram-alarm/einrichten.sh" catabot-mail catabot-erinnern catabot-telegram catabot-web \
+  sudo "$HOME/telegram-alarm/einrichten.sh" catabot-mail catabot-erinnern catabot-ebay catabot-telegram catabot-web \
     || echo "   telegram-alarm: bitte von Hand prüfen"
 fi
 
@@ -55,4 +56,5 @@ echo "Fertig. Dashboard: http://$(hostname -I | awk '{print $1}'):$PORT"
 echo "Als Nächstes:"
 echo "  nano .env && sudo systemctl restart catabot-telegram   # Token, Chat-ID, IMAP"
 echo "  venv/bin/python main.py mail-diagnose 7                # erkennt er die Catawiki-Mails?"
+echo "  venv/bin/python main.py ebay-diagnose 585 gold gramm    # eBay-Zugang testen"
 echo "  Dem Bot in Telegram /hilfe schicken"

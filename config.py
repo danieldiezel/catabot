@@ -67,3 +67,18 @@ MIN_VERKAEUFER_SCORE = _f("MIN_VERKAEUFER_SCORE", 0)
 # Mail-Treffer auch melden, wenn knapp drüber (z. B. 1.10 = bis 10 % über Schwelle),
 # weil das Gebot in der Mail oft noch niedrig ist und die Auktion noch läuft
 MAIL_TOLERANZ = _f("MAIL_TOLERANZ", 1.00)
+
+# eBay (offizielle Browse API, developer.ebay.com). Production-Keyset: App ID + Cert ID
+EBAY_CLIENT_ID = os.environ.get("EBAY_CLIENT_ID", "")
+EBAY_CLIENT_SECRET = os.environ.get("EBAY_CLIENT_SECRET", "")
+EBAY_MARKTPLATZ = os.environ.get("EBAY_MARKTPLATZ", "EBAY_DE")
+EBAY_PLZ = os.environ.get("EBAY_PLZ", "")                # deine PLZ, damit eBay den Versand nach Hause rechnet
+EBAY_SUCHEN = [s.strip() for s in os.environ.get(
+    "EBAY_SUCHEN",
+    "585 gold gramm;750 gold gramm;333 gold gramm;goldkette 585;goldring 585;altgold;"
+    "goldbarren;goldmünze;diamant gia;brillant igi").split(";") if s.strip()]
+EBAY_FENSTER_MIN = int(_f("EBAY_FENSTER_MIN", 75))       # Auktionen, die in so vielen Minuten enden
+EBAY_MAX_PREIS = _f("EBAY_MAX_PREIS", 3000)              # teurere Auktionen ignorieren
+EBAY_VERSAND_STANDARD = _f("EBAY_VERSAND_STANDARD", 7)   # wenn eBay keinen Versandpreis nennt
+EBAY_DETAILS_PRO_LAUF = int(_f("EBAY_DETAILS_PRO_LAUF", 25))  # Detailabrufe (Gewicht) pro Lauf
+EBAY_MIN_ABSTAND = _f("EBAY_MIN_ABSTAND", 15)            # Max-Gebot muss so viel € über dem Gebot liegen

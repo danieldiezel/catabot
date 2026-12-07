@@ -253,5 +253,72 @@ with tempfile.TemporaryDirectory() as tmp:
     hauptprogramm.erinnern(db2, jetzt_utc)
     pruefe("Erinnerung: nur einmal", len(gesendet), 1)
 
+
+# --- eBay (nachgebaute API-Antworten, kein Netz) ---
+import ebay  # noqa: E402
+
+
+def teil(iid, titel, gebot, versand=4.99, land="DE", minuten=40, bids=3):
+    return {"itemId": f"v1|{iid}|0", "title": titel, "currentBidPrice": {"value": str(gebot), "currency": "EUR"},
+            "bidCount": bids, "itemWebUrl": f"https://www.ebay.de/itm/{iid}",
+            "itemEndDate": (datetime(2026, 12, 7, 18, 0, tzinfo=timezone.utc) + timedelta(minutes=minuten))
+            .strftime("%Y-%m-%dT%H:%M:%S.000Z"),
+            "itemLocation": {"country": land},
+            "shippingOptions": [{"shippingCostType": "FIXED", "shippingCost": {"value": str(versand), "currency": "EUR"}}],
+            "image": {"imageUrl": "https://i.ebayimg.com/x.jpg"}}
+
+
+pruefe("eBay: legacy id", ebay.legacy_id("v1|327476040365|0"), 327476040365)
+l1 = ebay.los_aus(teil(1, "Goldkette 585 Gelbgold 6,2 g 50 cm Erbskette", 150))
+pruefe("eBay: Gewicht aus Titel", l1["details"].get("gesamtgewicht"), "6,2 g")
+pruefe("eBay: Feingehalt aus Titel", l1["details"].get("feingehalt"), "585")
+pruefe("eBay: Silberkette nicht als Gold", ebay.los_aus(teil(2, "Goldkette 925er Silber 20 g", 10))["details"]["metall"], "Silber")
+pruefe("eBay: Versand", l1["versand"], 4.99)
+b1, melden1 = ebay.kandidat(l1, lambda m: 110.0)
+pruefe("eBay: keine Käufergebühr", b1["gesamt"], 154.99)
+pruefe("eBay: 6,2 g 585 für 150 € wird gemeldet", melden1, True)
+_, m2 = ebay.kandidat(ebay.los_aus(teil(3, "Goldkette 585 vergoldet 6,2 g", 20)), lambda m: 110.0)
+pruefe("eBay: vergoldet nie melden", m2, False)
+_, m3 = ebay.kandidat(ebay.los_aus(teil(4, "Moissanit Ring 585 Gold 3 g", 20)), lambda m: 110.0)
+pruefe("eBay: Moissanit nie melden", m3, False)
+_, m4 = ebay.kandidat(ebay.los_aus(teil(5, "Goldring 585 3 g", 190)), lambda m: 110.0)
+pruefe("eBay: zu teuer nicht melden", m4, False)
+mk = ebay.merkmale({"localizedAspects": [
+    {"name": "Diamant-Reinheitsgrad", "value": "Sehr, sehr leicht enthalten (VVS1)"},
+    {"name": "Diamant-Farbgrad", "value": "F"},
+    {"name": "Gesamtkaratgewicht (TCW)", "value": "0,24 ctw und darunter"},
+    {"name": "Zertifikat", "value": "Super-Diamant"},
+    {"name": "Gewicht", "value": "1 kg"}]})
+pruefe("eBay: Reinheit aus Merkmal", mk.get("reinheit"), "VVS1")
+pruefe("eBay: ct-Spanne verworfen", "ct_gesamt" in mk, False)
+pruefe("eBay: Eigenzertifikat = ohne Labor", mk.get("labor"), "kein")
+pruefe("eBay: 1 kg kein Schmuckgewicht", "gesamtgewicht" in mk, False)
+pruefe("eBay: Farbspanne", ebay.merkmale({"localizedAspects": [{"name": "Diamant-Farbgrad", "value": "Fast farblos (G-J)"}]})["farbe"], "G, J")
+
+with tempfile.TemporaryDirectory() as tmp:
+    db3 = DB(os.path.join(tmp, "eb.db"))
+    import config as cfg  # noqa: E402
+    cfg.EBAY_SUCHEN = ["585 gold", "goldring"]
+    abrufe = []
+    treffer = [teil(10, "Goldkette 585 6,2 g", 150), teil(11, "Goldring 585 Brillant", 30),
+               teil(12, "Goldring 333", 500)]
+    def artikel_fake(iid):
+        abrufe.append(iid)
+        return {"localizedAspects": [{"name": "Gesamtgewicht", "value": "2,5 g"},
+                                     {"name": "Feingehalt", "value": "585"}]}
+    gesendet.clear()
+    r = ebay.lauf(db3, lambda m: 110.0, datetime(2026, 12, 7, 18, 0, tzinfo=timezone.utc),
+                  suche_fn=lambda q, bis: treffer, artikel_fn=artikel_fake)
+    pruefe("eBay-Lauf: doppelte Treffer nur einmal", r["gesehen"], 3)
+    pruefe("eBay-Lauf: Details nur ohne Gewicht", len(abrufe), 2)
+    pruefe("eBay-Lauf: 2 Meldungen (Kette + Ring 2,5 g für 30 €)", len(r["gemeldet"]), 2)
+    pruefe("eBay-Lauf: Telegram gesendet", len(gesendet), 2)
+    pruefe("eBay-Lauf: Text", "eBay-Schnäppchen" in gesendet[0] and "Max-Gebot" in gesendet[0], True)
+    pruefe("eBay-Lauf: auf Dashboard", db3.los(10)["auf_dashboard"], 1)
+    r2 = ebay.lauf(db3, lambda m: 110.0, datetime(2026, 12, 7, 18, 5, tzinfo=timezone.utc),
+                   suche_fn=lambda q, bis: treffer, artikel_fn=artikel_fake)
+    pruefe("eBay-Lauf: nicht doppelt melden", len(r2["gemeldet"]), 0)
+    pruefe("eBay-Lauf: Details gemerkt", len(abrufe), 2)
+
 print("\nAlles OK" if not fehler else f"\n{fehler} Fehler")
 raise SystemExit(1 if fehler else 0)

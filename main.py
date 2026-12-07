@@ -3,6 +3,8 @@
 Befehle:
   python main.py mail              Catawiki-Mails auswerten und Treffer per Telegram melden (Timer)
   python main.py erinnern          Telegram-Erinnerung ~1 h vor Ende für Dashboard-Lose (Timer)
+  python main.py ebay              eBay-Auktionen kurz vor Ende prüfen, Schnäppchen melden (Timer)
+  python main.py ebay-diagnose [Suchbegriff]  zeigt, was die eBay-Suche findet und wie es bewertet wird
   python main.py mail-diagnose [T] zeigt, welche Lose der Bot in den Mails der letzten T Tage findet
   python main.py titel "<text>"    Edelmetall-Erkennung + Schmelzwert + Max-Gebot für einen Titel
   python main.py spot              aktuelle Spotpreise in €/g
@@ -15,6 +17,7 @@ from datetime import datetime, timedelta, timezone
 
 import bewertung
 import config
+import ebay
 import mail
 import meldung
 import metalle
@@ -147,6 +150,19 @@ def main():
         mail_auswerten(db)
     elif befehl == "erinnern":
         erinnern(db)
+    elif befehl == "ebay":
+        if not config.EBAY_CLIENT_ID:
+            print("EBAY_CLIENT_ID nicht gesetzt, eBay-Suche pausiert.")
+            return
+        r = ebay.lauf(db, spot_fn(db))
+        print(f"eBay: {r['gesehen']} Auktionen geprüft, {r['details']} Detailabrufe, "
+              f"{len(r['gemeldet'])} gemeldet, API-Aufrufe heute {db.meta('ebay_aufrufe', 0)}.")
+        for f in r["fehler"][:5]:
+            print("  Fehler:", f)
+        if r["fehler"] and not r["gesehen"]:
+            raise SystemExit(1)
+    elif befehl == "ebay-diagnose":
+        ebay.diagnose(db, spot_fn(db), " ".join(sys.argv[2:]) or None)
     elif befehl == "mail-diagnose":
         mail_diagnose(int(sys.argv[2]) if len(sys.argv) > 2 else 7)
     elif befehl == "titel":

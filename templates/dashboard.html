@@ -174,6 +174,7 @@ function karte(l, vorbei) {
   else if (l.land) marken.push(`<span class="marke">${esc(l.land)}</span>`);
   if (w && w.grob) marken.push(`<span class="marke warn">Wert grob</span>`);
   if (l.quelle === "mail") marken.push(`<span class="marke">aus Mail${l.versand == null ? " · Versand prüfen" : ""}</span>`);
+  if (l.quelle === "ebay") marken.push(`<span class="marke">eBay${l.versand == null ? " · Versand prüfen" : ""}</span>`);
   if (l.erinnert) marken.push(`<span class="marke gut">⏰ erinnert</span>`);
   const titel = l.url ? `<a class="titel" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.titel)}</a>` : `<span class="titel">${esc(l.titel)}</span>`;
   const bild = l.bild_url ? `<img src="${esc(l.bild_url)}" alt="">` : "BILD<br>HINZUFÜGEN";

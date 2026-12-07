@@ -257,13 +257,15 @@ def bewerte(los: dict, spot=None, db=None, manuell=None):
         "tief": manuell[0], "hoch": manuell[1], "art": "manuell", "zeilen": ["Wert von Hand eingetragen"]}
     gebot = los.get("gebot") or 0
     anlagegold = bool(w and w.get("anlagegold"))
-    gesamt = bewertung.gesamtpreis(gebot, los.get("versand"), los.get("land"), anlagegold)
+    plattform = "ebay" if los.get("quelle") == "ebay" else "catawiki"
+    gesamt = bewertung.gesamtpreis(gebot, los.get("versand"), los.get("land"), anlagegold, plattform)
     ergebnis = {"wert": w, "gesamt": gesamt,
                 "ausserhalb_eu": bewertung.ausserhalb_eu(los.get("land"))}
     if not w:
         ergebnis.update(max_gebot=None, ampel="grau")
         return ergebnis
-    ergebnis["max_gebot"] = bewertung.max_gebot(w["tief"], los.get("versand"), los.get("land"), anlagegold)
+    ergebnis["max_gebot"] = bewertung.max_gebot(w["tief"], los.get("versand"), los.get("land"),
+                                                anlagegold, plattform)
     if gesamt <= w["tief"]:
         ergebnis["ampel"] = "gruen"
     elif gesamt <= w["hoch"]:
