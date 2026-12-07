@@ -54,7 +54,8 @@ REINHEIT_CODE = re.compile(r"\b(FL|IF|VVS1|VVS2|VS1|VS2|SI1|SI2|SI3|I1|I2|I3)\b"
 FALLE = re.compile(r"modeschmuck|edelstahl|messing|bijou|fashion|goldfarb|gold-?tone|goldoptik|"
                    r"gold-?look|vergold|beschicht|\bpvd\b|ip-?gold|filled|plattiert|ummantelt|"
                    r"moissanit|zirkon|\bcz\b|simulant|\bcvd\b|\bhpht\b|lab.?grown|laborgez|labor-?gez|im labor|"
-                   r"synthet|imitat|replik|nachbildung|attrappe|defekt.*gold|schokolade", re.I)
+                   r"synthet|imitat|replik|nachbildung|attrappe|defekt.*gold|schokolade|banknote|geldschein|"
+                   r"goldfolie|folie|1/1000|1/500", re.I)
 GEWICHT_TITEL = re.compile(r"(\d+(?:[.,]\d+)?)\s*(?:g|gr|gramm|gram)\b", re.I)
 
 

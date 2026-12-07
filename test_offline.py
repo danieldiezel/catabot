@@ -268,6 +268,11 @@ def teil(iid, titel, gebot, versand=4.99, land="DE", minuten=40, bids=3):
             "image": {"imageUrl": "https://i.ebayimg.com/x.jpg"}}
 
 
+pruefe("Goldfolie-Banknote keine 10-Mark-Münze",
+       fg("Goldbarren 10 Mark Deutsche Länder 1948 , Tschad 3000 Francs CFA  999er Gold"), None)
+pruefe("10 Mark Kaiserreich weiter erkannt", fg("10 Mark Gold Preußen Wilhelm II 1905 A"), ("gold", 3.584))
+_, mfolie = ebay.kandidat(ebay.los_aus(teil(9, "Goldbarren 10 Mark Deutsche Länder 1948 999er Gold", 19.99)), lambda m: 110.0)
+pruefe("eBay: Goldfolie nie melden", mfolie, False)
 pruefe("eBay: legacy id", ebay.legacy_id("v1|327476040365|0"), 327476040365)
 l1 = ebay.los_aus(teil(1, "Goldkette 585 Gelbgold 6,2 g 50 cm Erbskette", 150))
 pruefe("eBay: Gewicht aus Titel", l1["details"].get("gesamtgewicht"), "6,2 g")

@@ -31,12 +31,17 @@ BULLION = [
     (r"k(ä|ae|a)nguru|kangaroo", None, UNZE_G),
     (r"vreneli|20\s*(franken|francs|fr\b)|napoleon|marianne", "gold", 5.806),
     (r"10\s*(franken|francs|fr\b).*(vreneli|gold)", "gold", 2.903),
-    (r"20\s*mark", "gold", 7.168),
+    (r"20\s*mark", "gold", 7.168),        # nur Kaiserreich, siehe KAISERREICH
     (r"10\s*mark.*gold", "gold", 3.584),
     (r"sovereign", "gold", 7.322),
     (r"4\s*dukaten", "gold", 13.76),
     (r"dukat", "gold", 3.44),
 ]
+
+KEINE_MUENZE = (r"barren|bar\b|banknote|geldschein|schein\b|folie|note\b|replik|nachprägung|"
+                r"medaille|token|1/1000|1/500")
+KAISERREICH = (r"\b(18[7-9]\d|190\d|191[0-5])\b|kaiserreich|kaiser|wilhelm|friedrich|ludwig|otto|"
+               r"preu(ß|ss)en|bayern|sachsen|württemberg|baden|hamburg|bremen|lübeck|hessen|j\.\s*\d+")
 
 BRUECHE = {"1/2": 0.5, "1/4": 0.25, "1/10": 0.1, "1/20": 0.05, "1/25": 0.04, "1/5": 0.2}
 
@@ -130,8 +135,13 @@ def feingewicht(text: str):
         return metall, gramm * f * anzahl, f"{anzahl}× {gramm:g} g × {f:.3f}"
 
     # Bekannte Münzen ohne Gewichtsangabe
+    # Münzname ohne Gewicht: nur echte Münzen, keine Goldfolien-Banknoten, Barren oder Repliken
+    if re.search(KEINE_MUENZE, t):
+        return None
     for muster, mtl, fg in BULLION:
         if re.search(muster, t):
+            if "mark" in muster and not re.search(KAISERREICH, t):
+                continue  # "10 Mark Deutsche Länder 1948" ist keine Kaiserreich-Goldmünze
             mtl = mtl or metall
             if mtl:
                 return mtl, fg * anzahl, f"{anzahl}× Bullion-Tabelle ({fg:g} g fein)"
