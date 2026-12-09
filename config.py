@@ -82,3 +82,4 @@ EBAY_MAX_PREIS = _f("EBAY_MAX_PREIS", 3000)              # teurere Auktionen ign
 EBAY_VERSAND_STANDARD = _f("EBAY_VERSAND_STANDARD", 7)   # wenn eBay keinen Versandpreis nennt
 EBAY_DETAILS_PRO_LAUF = int(_f("EBAY_DETAILS_PRO_LAUF", 25))  # Detailabrufe (Gewicht) pro Lauf
 EBAY_MIN_ABSTAND = _f("EBAY_MIN_ABSTAND", 15)            # Max-Gebot muss so viel € über dem Gebot liegen
+EBAY_MAX_FAKTOR = _f("EBAY_MAX_FAKTOR", 6)          # Händlerwert > Faktor × Gesamtpreis = Lesefehler, nicht melden

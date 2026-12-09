@@ -55,8 +55,22 @@ def _zahl(s: str) -> float:
     return float(s.replace(",", "."))
 
 
+SILBER_STARK = r"feinsilber|silbermünze|silbermuenze|silberbarren|silver coin|fine silver|silver bar|\b(925|800|835)er? silber|sterling"
+GOLD_STARK = r"feingold|goldmünze|goldmuenze|goldbarren|gold bar|gold coin|\b(333|375|585|750|916|986|999[,.]?9?)er?\s*gold|\b(8|9|14|18|22|24)\s*(k|kt|ct|karat)\s*gold"
+
+
+def normalisiere(text: str) -> str:
+    """'0, 1 g' / 'o, 1 g' -> '0,1 g' (Komma mit Leerzeichen, Buchstabe o statt Null)."""
+    return re.sub(r"(?<![\w,.])[0oO]\s*([,.])\s*(\d)", r"0\1\2", text or "")
+
+
 def erkenne_metall(text: str):
-    t = f" {text.lower()} "
+    t = f" {normalisiere(text).lower()} "
+    # "Silbermünze ... Golden Eagle": eindeutige Silber-Angabe schlägt das Wort "gold"
+    if re.search(SILBER_STARK, t) and not re.search(GOLD_STARK, t):
+        return "silber"
+    t = re.sub(r"gold(en|ene|ener|enes|ig|farben|farbig|ton|tone|-?look|optik)\b", " ", t)
+    t = re.sub(r"vergoldet|goldrand|goldschnitt", " ", t)
     for metall, woerter in METALL_WOERTER.items():
         if any(w in t for w in woerter):
             return metall
@@ -105,6 +119,7 @@ def feingewicht(text: str):
     """Liefert (metall, feingewicht_g, erklaerung) oder None."""
     if ist_ausgeschlossen(text):
         return None
+    text = normalisiere(text)
     metall = erkenne_metall(text)
     t = text.lower()
     anzahl = stueckzahl(text)

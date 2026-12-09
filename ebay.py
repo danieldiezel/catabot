@@ -19,6 +19,7 @@ import requests
 
 import config
 import meldung
+import metalle
 import telegram
 import wert
 from catawiki import eur as _eur
@@ -150,7 +151,7 @@ def los_aus(teil, details=None):
     gebot = _betrag(teil.get("currentBidPrice")) or _betrag(teil.get("price")) or 0.0
     los = {
         "id": legacy_id(teil["itemId"]),
-        "titel": teil.get("title", ""),
+        "titel": metalle.normalisiere(teil.get("title", "")),
         "url": teil.get("itemWebUrl"),
         "gebot": gebot,
         "versand": versand(teil),
@@ -175,7 +176,7 @@ def los_aus(teil, details=None):
             los["details"]["feingehalt"] = m.group(1) or f"{m.group(2)} kt"
     if "metall" not in los["details"]:
         t = los["titel"]
-        if re.search(r"silber|silver|sterling", t, re.I) and not re.search(r"\b(750|585|333|375|916|999)\b.*gold|gold.*\b(750|585|333|375|916)\b", t, re.I):
+        if metalle.erkenne_metall(t) == "silber":
             los["details"]["metall"] = "Silber"   # "Goldkette 925er Silber" ist Silber
         elif re.search(r"gold", t, re.I):
             los["details"]["metall"] = "Gold"
@@ -227,6 +228,8 @@ def kandidat(los, spot):
         return b, False
     if w.get("grob") or w["tief"] <= 0:
         return b, False
+    if w["tief"] > config.EBAY_MAX_FAKTOR * max(b["gesamt"], 1):
+        return b, False   # Wert > 6× Preis: fast immer ein Lesefehler (Silber als Gold, 0,1 g als 1 g)
     if w.get("art") == "schmuck" and not re.search(r"diamant|diamond|brillant", los["titel"], re.I) \
             and any("Besatz" in z for z in w.get("zeilen", [])):
         return b, False   # Steinwert ohne Steine im Titel: Lesefehler, lieber nicht melden
